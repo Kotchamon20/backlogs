@@ -1,0 +1,2157 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Payment</title>
+  <link rel="stylesheet" href="https://klauslarsen.info/Ubold/Documentation/assets/css/app.min.css" />
+  <link rel="stylesheet" href="https://klauslarsen.info/Ubold/Documentation/assets/css/icons.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+  <link href="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css" rel="stylesheet" />
+  <script src="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+        Oxygen, Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+      background: #fff;
+      color: #555;
+      font-size: 0.9rem;
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+      padding: 12px 20px;
+      border-bottom: 1px solid #e0e0e0;
+      background: #fff;
+      position: sticky;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 1000;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .navbar-link {
+      display: flex;
+      align-items: center;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: none;
+      border: 1px solid transparent;
+      color: #666;
+      font-weight: 500;
+      cursor: pointer;
+      font-size: 0.8rem;
+      text-decoration: none;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .navbar-link:hover {
+      background: #f8f9fa;
+      color: #007bff;
+      border-color: #e9ecef;
+    }
+
+    .dropdown-arrow {
+      font-size: 0.8em;
+      margin-left: 4px;
+    }
+
+    .dropdown-menu {
+      display: none;
+      position: absolute;
+      left: 0;
+      top: 100%;
+      min-width: 160px;
+      background: #fff;
+      border: 1px solid #e0e0e0;
+      border-radius: 6px;
+      box-shadow: 0 2px 8px #0001;
+      z-index: 1001;
+      padding: 6px 0;
+    }
+
+    .dropdown-menu li {
+      list-style: none;
+    }
+
+    .dropdown-menu a {
+      display: block;
+      padding: 8px 18px;
+      color: #555;
+      text-decoration: none;
+      font-size: 0.95rem;
+      border-radius: 4px;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .dropdown-menu a:hover {
+      background: #007bff;
+      color: #fff;
+    }
+
+    .dropdown:hover>.dropdown-menu,
+    .dropdown:focus-within>.dropdown-menu {
+      display: block;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-grow: 1;
+      justify-content: flex-end;
+      min-width: 250px;
+    }
+
+    .search-container {
+      position: relative;
+      width: 350px;
+    }
+
+    .search-input {
+      width: 100%;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      padding: 8px 14px;
+      font-size: 0.95rem;
+      min-width: 330px;
+      height: 38px;
+    }
+
+    @media (max-width: 1200px) {
+      .search-container {
+        width: 300px;
+      }
+
+      .search-input {
+        min-width: 280px;
+      }
+    }
+
+    @media (max-width: 900px) {
+      .search-container {
+        width: 250px;
+      }
+
+      .search-input {
+        min-width: 230px;
+      }
+    }
+
+    .search-icon,
+    .clear-search {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #666;
+      cursor: pointer;
+      z-index: 10;
+    }
+
+    .search-icon {
+      right: 10px;
+    }
+
+    .clear-search {
+      right: 35px;
+      display: none;
+    }
+
+    .search-input:not(:placeholder-shown)+.clear-search {
+      display: block;
+    }
+
+    .location-filters {
+      display: flex;
+      gap: 8px;
+      margin: 10px 0 0 0;
+    }
+
+    .location-filter {
+      padding: 6px 14px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      background: #f8f9fa;
+      color: #333;
+      font-size: 0.95rem;
+      cursor: pointer;
+      height: 38px;
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .location-filter.active {
+      background: #007bff;
+      color: #fff;
+      border-color: #007bff;
+    }
+
+    .summary-info {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 1.05em;
+    }
+
+    .summary-label {
+      color: #888;
+      font-size: 0.98em;
+    }
+
+    .summary-value {
+      font-weight: bold;
+      color: #222;
+    }
+
+    .table-container {
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1),
+        0 1px 2px -1px rgba(0, 0, 0, 0.1);
+      overflow-x: hidden;
+      overflow-y: auto;
+      max-height: 75vh;
+      margin: 10px 20px 0 20px;
+      border: 1px solid #e5e7eb;
+      margin-top: 10px;
+      padding-bottom: 80px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      table-layout: fixed;
+      min-width: 100%;
+      font-size: 0.75rem;
+    }
+
+    th,
+    td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid #e5e7eb;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: 0.75rem;
+      vertical-align: middle;
+    }
+
+    th {
+      background-color: #f9fafb;
+      color: #374151;
+      font-weight: 500;
+      cursor: pointer;
+      user-select: none;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    th:hover {
+      background-color: #f3f4f6;
+    }
+
+    th[onclick] {
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+
+    th[onclick]:hover {
+      background-color: #e5e7eb;
+    }
+
+    th[onclick] i {
+      margin-left: 4px;
+      font-size: 0.8em;
+      color: #6b7280;
+    }
+
+    td {
+      color: #374151;
+    }
+
+    tr:hover {
+      background-color: #f8f9fa;
+    }
+
+    .group-header td {
+      background: #e9ecef;
+      font-weight: 700;
+      font-size: 1em;
+      color: #333;
+      cursor: pointer;
+      position: sticky;
+      top: 49px;
+      z-index: 5;
+    }
+
+    .group-header .expand-arrow {
+      margin-right: 8px;
+      font-size: 1.1em;
+    }
+
+    .summary-row td {
+      font-weight: bold;
+      background: #f3f4f6;
+      position: sticky;
+      top: 49px;
+      z-index: 10;
+      font-size: 0.9rem;
+    }
+
+    /* Sticky footer like header */
+    tfoot td {
+      position: sticky;
+      bottom: 0;
+      z-index: 10;
+    }
+
+
+
+
+
+
+
+
+
+    th.note-col,
+    td.note-col {
+      min-width: 200px;
+      max-width: none;
+      text-align: left;
+      white-space: normal;
+      overflow: visible;
+      text-overflow: clip;
+      word-wrap: break-word;
+      word-break: break-word;
+    }
+
+    th.action-col,
+    td.action-col {
+      width: 4%;
+      min-width: 40px;
+      max-width: 60px;
+      text-align: center;
+      vertical-align: middle;
+      padding-left: 0;
+      padding-right: 18px;
+    }
+
+
+
+    /* Right align for numeric columns */
+    th:nth-child(8),
+    td:nth-child(8),
+    th:nth-child(9),
+    td:nth-child(9),
+    th:nth-child(10),
+    td:nth-child(10) {
+      /* Total, Paid, Remaining */
+      text-align: right;
+      vertical-align: middle;
+    }
+
+    /* Color for Paid column */
+    td:nth-child(9) {
+      color: #28a745;
+      font-weight: 500;
+    }
+
+    /* Color for Remaining column */
+    td:nth-child(10) {
+      color: #dc3545;
+      font-weight: 500;
+    }
+
+    /* Center align for Pay By column */
+    th:nth-child(11),
+    td:nth-child(11) {
+      /* Pay By */
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    @media (max-width: 900px) {
+
+      th.action-col,
+      td.action-col {
+        min-width: 30px;
+        max-width: 40px;
+        padding-right: 8px;
+      }
+
+      .action-icon {
+        font-size: 1em;
+        padding: 3px;
+      }
+    }
+
+    @media (max-width: 600px) {
+
+      th.action-col,
+      td.action-col {
+        min-width: 28px;
+        max-width: 32px;
+        padding-right: 4px;
+      }
+
+      .action-icon {
+        font-size: 0.9em;
+        padding: 2px;
+      }
+    }
+
+    .note-cell {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      overflow: visible;
+      text-overflow: clip;
+      white-space: normal;
+      min-width: 0;
+      width: 100%;
+      word-wrap: break-word;
+      word-break: break-word;
+    }
+
+    .note-text {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: visible;
+  text-overflow: unset;
+  white-space: normal;
+  word-wrap: break-word;
+  word-break: break-word;
+  line-height: 1.4;
+  max-width: none;
+    }
+
+  /* .note-text.expanded removed, all notes always expanded */
+
+  /* .view-more-btn removed, no more truncation/expansion */
+
+    @media (max-width: 900px) {
+      .note-text {
+        max-width: none;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .note-text {
+        max-width: none;
+      }
+    }
+
+    .action-icons {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      height: 100%;
+    }
+
+    .action-icon {
+      color: #666;
+      cursor: pointer;
+      font-size: 1.1em;
+      padding: 4px;
+      border-radius: 4px;
+      transition: background 0.18s, color 0.18s;
+    }
+
+    .action-icon:hover {
+      background: #f3f4f6;
+      color: #007bff;
+    }
+
+    @media (max-width: 1200px) {
+      .table-container {
+        margin: 10px 5px 0 5px;
+        padding-bottom: 80px;
+      }
+
+      table {
+        font-size: 0.7rem;
+      }
+
+      th,
+      td {
+        padding: 8px 10px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-size: 0.7rem;
+        vertical-align: middle;
+      }
+
+      th.note-col,
+      td.note-col {
+        min-width: 200px;
+        max-width: 250px;
+      }
+
+      th.action-col,
+      td.action-col {
+        min-width: 35px;
+        max-width: 50px;
+      }
+
+      .customer-tags {
+        min-height: 20px;
+        gap: 4px;
+      }
+    }
+
+    /* iPad and Tablet Mobile Mode (1024px and below) */
+    @media (max-width: 1024px) {
+      .header {
+        flex-direction: column;
+        gap: 15px;
+        padding: 15px 10px;
+      }
+
+      .header-left {
+        order: 1;
+        width: 100%;
+      }
+
+      .location-summary-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 15px;
+        margin: 20px 10px 0 10px;
+      }
+
+      .location-summary-row>div:last-child {
+        flex-direction: row;
+        gap: 10px;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+      }
+
+      .search-container {
+        flex: 1;
+        max-width: none;
+      }
+
+      .search-input {
+        width: 100%;
+        min-width: 0;
+        font-size: 1rem;
+      }
+
+      .toggle-container {
+        flex-shrink: 0;
+      }
+
+      .table-container {
+        margin: 10px 5px 0 5px;
+        overflow-x: auto;
+        padding-bottom: 80px;
+      }
+
+      table {
+        min-width: 900px;
+        font-size: 0.65rem;
+      }
+
+      th,
+      td {
+        padding: 6px 8px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-size: 0.65rem;
+        vertical-align: middle;
+      }
+
+      th.note-col,
+      td.note-col {
+        min-width: 150px;
+        max-width: 180px;
+      }
+
+      th.action-col,
+      td.action-col {
+        min-width: 28px;
+        max-width: 32px;
+      }
+
+      .customer-tag {
+        min-width: 30px;
+        font-size: 0.6rem;
+        padding: 1px 4px;
+        height: 14px;
+      }
+
+      .customer-tags {
+        min-height: 16px;
+        gap: 2px;
+      }
+
+      .status-icon {
+        min-width: 30px;
+        font-size: 0.6rem;
+        padding: 1px 3px;
+      }
+
+      #cardGridContainer {
+        grid-template-columns: 1fr !important;
+        gap: 10px !important;
+        margin: 15px 10px 0 10px !important;
+        max-height: 700px !important;
+      }
+
+      .job-card {
+        min-width: 0 !important;
+        max-width: none !important;
+        padding: 10px 10px 8px 10px !important;
+        gap: 5px !important;
+      }
+
+      .job-card div {
+        font-size: 0.9rem !important;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .header {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        padding: 10px;
+        position: relative;
+      }
+
+      .header-left {
+        order: 1;
+      }
+
+      .header-right {
+        order: 2;
+        flex-grow: 0;
+        min-width: auto;
+        margin-right: 15px;
+      }
+
+      .search-container {
+        width: 180px;
+      }
+
+      .search-input {
+        min-width: 160px;
+        font-size: 0.8rem;
+      }
+
+      @media (max-width: 480px) {
+        .header {
+          flex-direction: column;
+          gap: 15px;
+          padding: 15px 10px;
+        }
+
+        .header-left {
+          order: 1;
+          width: 100%;
+        }
+      }
+
+      .location-summary-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 15px;
+        margin: 20px 10px 0 10px;
+      }
+
+      .location-summary-row>div:last-child {
+        flex-direction: row;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+
+      .location-summary-row>div:last-child .dropdown {
+        flex-shrink: 0;
+      }
+
+      .location-summary-row>div:last-child .search-container {
+        flex: 1;
+        min-width: 200px;
+      }
+
+      .location-summary-row>div:last-child .toggle-container {
+        flex-shrink: 0;
+      }
+
+      .search-input {
+        width: 100%;
+        min-width: 150px;
+      }
+
+      .location-filters {
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 0;
+        justify-content: flex-start;
+        display: flex !important;
+      }
+
+      .location-filter {
+        flex: 1 1 120px;
+        min-width: 120px;
+        max-width: 150px;
+        text-align: center;
+        padding: 6px 12px;
+        font-size: 0.9em;
+        height: 38px;
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+      }
+
+      .toggle-container {
+        margin: 0;
+        display: flex !important;
+      }
+
+      .toggle-btn {
+        display: flex !important;
+      }
+
+      .table-container {
+        margin: 10px 5px 0 5px;
+        overflow-x: auto;
+        padding-bottom: 80px;
+      }
+
+      table {
+        min-width: 900px;
+      }
+
+      th.note-col,
+      td.note-col {
+        min-width: 150px;
+        max-width: 180px;
+      }
+
+      th.action-col,
+      td.action-col {
+        min-width: 28px;
+        max-width: 32px;
+      }
+
+      .customer-tag {
+        min-width: 30px;
+        font-size: 0.6rem;
+        padding: 1px 4px;
+        height: 14px;
+      }
+
+      .customer-tags {
+        min-height: 16px;
+        gap: 2px;
+      }
+
+      .status-icon {
+        min-width: 30px;
+        font-size: 0.6rem;
+        padding: 1px 3px;
+      }
+
+      #cardGridContainer {
+        grid-template-columns: 1fr !important;
+        gap: 10px !important;
+        margin: 15px 10px 0 10px !important;
+        max-height: 700px !important;
+      }
+
+      .job-card {
+        min-width: 0 !important;
+        max-width: none !important;
+        padding: 10px 10px 8px 10px !important;
+        gap: 5px !important;
+      }
+
+      .job-card div {
+        font-size: 0.9rem !important;
+      }
+    }
+
+    .toggle-container {
+      display: flex;
+      background: #fff;
+      border-radius: 18px;
+      box-shadow: 0 2px 8px #0001;
+      padding: 6px 10px;
+      gap: 8px;
+      align-items: center;
+      margin-top: 0;
+    }
+
+    .toggle-btn {
+      border: none;
+      outline: none;
+      background: #fff;
+      color: #222;
+      border-radius: 12px;
+      width: 38px;
+      height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3em;
+      cursor: pointer;
+      transition: background 0.18s, color 0.18s, box-shadow 0.18s;
+      box-shadow: none;
+    }
+
+    .toggle-btn.active {
+      background: #222;
+      color: #fff;
+      box-shadow: 0 2px 8px #0002;
+    }
+
+    .toggle-btn:focus {
+      outline: 2px solid #2563eb;
+    }
+
+    .dropdown .navbar-link {
+      white-space: nowrap;
+      min-width: 140px;
+      justify-content: center;
+      height: 38px;
+      box-sizing: border-box;
+    }
+
+    #cardGridContainer {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 12px;
+      margin: 10px 20px 0 20px;
+      overflow-y: auto;
+      max-height: 700px;
+      padding-bottom: 80px;
+      position: relative;
+    }
+
+    .job-card {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.07);
+      padding: 12px 14px 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .card-btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .btn {
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid #007bff;
+      background: #007bff;
+      color: #fff;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.2s, border-color 0.2s, color 0.2s;
+    }
+
+    .btn:hover {
+      background: #0056b3;
+      border-color: #004085;
+    }
+
+    .btn-outline-dark {
+      background: none;
+      border: 1px solid #007bff;
+      color: #007bff;
+    }
+
+    .btn-outline-dark:hover {
+      background: #007bff;
+      color: #fff;
+    }
+
+    /* Footer responsive styles */
+    @media (max-width: 768px) {
+      #footerSummary {
+        padding: 12px 15px;
+      }
+      
+      #summaryInfo {
+        font-size: 0.85em !important;
+      }
+    }
+
+    @media (max-width: 600px) {
+      #footerSummary {
+        padding: 10px 12px;
+      }
+      
+      #summaryInfo {
+        font-size: 0.8em !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  </div>
+  <div class="location-summary-row" style="
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 10px;
+        margin-left: 20px;
+        margin-right: 20px;
+      ">
+    <div class="location-filters" id="locationFilters"></div>
+    <div style="display: flex; align-items: center; gap: 15px">
+
+
+
+
+      <div class="search-container">
+        <input type="text" id="searchInput" class="search-input" placeholder="Search..."
+          oninput="handleSearch(this)" autocomplete="off" />
+
+        <i class="fas fa-times clear-search" onclick="clearSearch(this)"></i>
+        <i class="fas fa-search search-icon" onclick="performSearch()"></i>
+      </div>
+      <div class="toggle-container">
+        <button id="listViewBtn" class="toggle-btn" title="List View" onclick="setViewMode('list')">
+          <i class="fas fa-bars"></i>
+        </button>
+        <button id="cardViewBtn" class="toggle-btn" title="Card View" onclick="setViewMode('card')">
+          <i class="fas fa-th"></i>
+        </button>
+        <button id="mapViewBtn" class="toggle-btn" title="Map View" onclick="setViewMode('map')">
+          <i class="fas fa-map-marker-alt"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+  <div class="table-container" id="tableContainer">
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 6%"></th>
+          <th style="width: 10%">Job ID</th>
+          <th style="width: 12%" onclick="groupByColumn('type')" style="cursor: pointer">
+            Type <i class="fas fa-sort"></i>
+          </th>
+          <th style="width: 15%" onclick="groupByColumn('customer_name')" style="cursor: pointer">
+            Customer Name <i class="fas fa-sort"></i>
+          </th>
+          <th style="width: 10%" onclick="groupByColumn('city')" style="cursor: pointer">
+            City <i class="fas fa-sort"></i>
+          </th>
+          <th style="width: 8%" onclick="groupByColumn('state')" style="cursor: pointer">
+            State <i class="fas fa-sort"></i>
+          </th>
+          <th style="width: 10%" onclick="groupByColumn('closed_date')" style="cursor: pointer">
+            Closed Date <i class="fas fa-sort"></i>
+          </th>
+          <th style="width: 10%" onclick="groupByColumn('total_value')" style="cursor: pointer">
+            Total <i class="fas fa-sort"></i>
+          </th>
+          <th style="width: 10%" onclick="groupByColumn('payment_received')" style="cursor: pointer">
+            Paid <i class="fas fa-sort"></i>
+          </th>
+          <th style="width: 10%" onclick="groupByColumn('payment_remaining')" style="cursor: pointer">
+            Remaining <i class="fas fa-sort"></i>
+          </th>
+          <th style="width: 9%" onclick="groupByColumn('method_final_payment')" style="cursor: pointer">
+            Pay By <i class="fas fa-sort"></i>
+          </th>
+          <th class="note-col" style="width: 20%">Note</th>
+          <th class="action-col" style="width: 4%"></th>
+        </tr>
+      </thead>
+      <tbody id="resultsContainer"></tbody>
+
+    </table>
+  </div>
+
+  <div id="cardGridContainer" style="display: none"></div>
+  <div id="mapContainer" style="display: none; height: calc(100vh - 120px); width: 100%; margin-top: 20px;"></div>
+  <div id="editNoteModal" class="modal" style="
+        display: none;
+        position: fixed;
+        z-index: 2000;
+        left: 0;
+        top: 0;
+        width: 100vw;
+        height: 100vh;
+        background: rgba(0, 0, 0, 0.2);
+        align-items: center;
+        justify-content: center;
+      ">
+    <div style="
+          background: #fff;
+          border-radius: 8px;
+          box-shadow: 0 2px 8px #0002;
+          padding: 0;
+          min-width: 400px;
+          max-width: 90vw;
+          position: relative;
+          overflow: hidden;
+        ">
+      <div style="
+            background: #2563eb;
+            color: #fff;
+            padding: 16px 20px;
+            font-weight: bold;
+            font-size: 1.1em;
+            position: relative;
+          ">
+        Edit Comment
+        <span id="modalJobId" style="
+              position: absolute;
+              top: 16px;
+              right: 20px;
+              font-size: 0.9em;
+              font-weight: normal;
+            "></span>
+      </div>
+      <div style="padding: 20px">
+        <div style="margin-bottom: 16px">
+          <label style="
+                display: block;
+                margin-bottom: 6px;
+                font-weight: 500;
+                color: #374151;
+              ">Comment Type:</label>
+          <input type="text" id="editCommentType" value="Production" style="
+                width: 100%;
+                padding: 8px 12px;
+                border: 1px solid #d1d5db;
+                border-radius: 4px;
+                font-size: 0.95rem;
+                box-sizing: border-box;
+              " />
+        </div>
+        <div style="margin-bottom: 20px">
+          <label style="
+                display: block;
+                margin-bottom: 6px;
+                font-weight: 500;
+                color: #374151;
+              ">Note:</label>
+          <textarea id="editNoteTextarea" placeholder="Note..." style="
+                width: 100%;
+                min-height: 80px;
+                border-radius: 4px;
+                border: 1px solid #d1d5db;
+                padding: 8px 12px;
+                font-size: 0.95rem;
+                resize: vertical;
+                box-sizing: border-box;
+              "></textarea>
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 12px">
+          <button onclick="closeEditNoteModal()" style="
+                padding: 8px 16px;
+                border-radius: 4px;
+                border: 1px solid #d1d5db;
+                background: #f3f4f6;
+                color: #374151;
+                font-size: 0.95rem;
+                cursor: pointer;
+              ">
+            Cancel
+          </button>
+          <button onclick="saveEditNote()" style="
+                padding: 8px 16px;
+                border-radius: 4px;
+                border: 1px solid #2563eb;
+                background: #2563eb;
+                color: #fff;
+                font-size: 0.95rem;
+                cursor: pointer;
+              ">
+            Save
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Real data from JSON response
+    const responseData = {"response":{"dataInfo":{"database":"KLroofing","layout":"api_Estimates","table":"EST_Estimate","totalRecordCount":48761,"foundCount":43,"returnedCount":43},"data":[{"fieldData":{"c_FullName_LU":"Karen&Stephen Clayton","a_KP_txt":3256980,"Date_StartPlanned":"","AllElements_TotalWasteSquares":0,"job_city":"Warwick","c_lapse_currentDate_StartPlanned":"No Date","job_state":"RI","Type_Install":"Siding","Date_Contracted":"09/09/2025","prodCheckList_Call_1":"","prodCheckList_Call_2":"","prodCheckList_orderMaterialsDATE":"","Staff_PM_LU":"S Pete","Permit_IPI":"","Notes_Production":"","GrandTotal_Indexed":9089.25,"salesName_LU":"Ryan Wongli","c_paymentsRemainingAmt_Indexed":6362.25,"isInsuranceJob":"","roofvend_LU":"American Dream Home Improvement","Notes_Sold":"Ryan- contract needs to state ‘garage’ as work to be done, currently states house porch part only.","Note_Estimate":"","Note_Due":"","Date_Quoted":"09/08/2025","Date_Sold":"09/09/2025","Date_Closed":"09/18/2025","a_kf_Contacts":177127,"EST_EstCon_COBR::branch_name_short":"Connecticut","sumPaymentsMade":2727,"EST_Crew1::aa_FK_EMP":"346","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"78","c_FullAddress_Cat":"3 Proctor Ave, Warwick, RI 02888","Type":"Closed","Method_FinalPayment":"Check","Method_FirstPayment":"Check","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":"","Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"","Permit_Date_Expiration":"","Permit_Date_Finalized":"","Permit_Date_Received":"","EST_Crew1::Team Name":"American Dream Home Improvement","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"S Pete","Est_EstSta::accountName":"Ryan Wongli","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(401) 467-5349","EST_EstCon::c_listDisplay":"Karen&Stephen Clayton","isService":"","a_KP":256980,"Permit_description":"Siding garage and part of house"},"portalData":{},"recordId":"68792","modId":"607"},{"fieldData":{"c_FullName_LU":"Ryan Wells","a_KP_txt":2256909,"Date_StartPlanned":"09/16/2025","AllElements_TotalWasteSquares":22.85,"job_city":"Plainville","c_lapse_currentDate_StartPlanned":"Past 6 days","job_state":"CT","Type_Install":"Roof Replacement","Date_Contracted":"09/08/2025","prodCheckList_Call_1":"09/10/2025","prodCheckList_Call_2":"09/10/2025","prodCheckList_orderMaterialsDATE":"","Staff_PM_LU":"PM Diego","Permit_IPI":"","Notes_Production":"","GrandTotal_Indexed":20582.94,"salesName_LU":"Ryan OConnell","c_paymentsRemainingAmt_Indexed":20582.94,"isInsuranceJob":"","roofvend_LU":"LT","Notes_Sold":"Ryan- are we closing existing gable vents? Needs to be in contract.","Note_Estimate":"","Note_Due":"PAID\rSvc Fnc funds requested 9/17","Date_Quoted":"09/05/2025","Date_Sold":"09/08/2025","Date_Closed":"09/16/2025","a_kf_Contacts":177293,"EST_EstCon_COBR::branch_name_short":"Connecticut","sumPaymentsMade":"","EST_Crew1::aa_FK_EMP":"268","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"130","c_FullAddress_Cat":"103 Red Stone Hill, Plainville, CT 06062","Type":"Closed","Method_FinalPayment":"Service Finance","Method_FirstPayment":"Service Finance","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":1,"Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"","Permit_Date_Expiration":"","Permit_Date_Finalized":"","Permit_Date_Received":"","EST_Crew1::Team Name":"LT","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"PM Diego","Est_EstSta::accountName":"Ryan OConnell","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(860) 637-7420","EST_EstCon::c_listDisplay":"Ryan Wells","isService":"","a_KP":256909,"Permit_description":""},"portalData":{},"recordId":"68721","modId":"695"},{"fieldData":{"c_FullName_LU":"Lisa Szaro ","a_KP_txt":3256884,"Date_StartPlanned":"09/16/2025","AllElements_TotalWasteSquares":13.62,"job_city":"Westerly","c_lapse_currentDate_StartPlanned":"Past 6 days","job_state":"RI","Type_Install":"Roof Replacement","Date_Contracted":"09/07/2025","prodCheckList_Call_1":"09/08/2025","prodCheckList_Call_2":"09/12/2025","prodCheckList_orderMaterialsDATE":"09/12/2025","Staff_PM_LU":"PM Rene","Permit_IPI":"","Notes_Production":"","GrandTotal_Indexed":15863.68,"salesName_LU":"Ryan OConnell","c_paymentsRemainingAmt_Indexed":15863.68,"isInsuranceJob":"","roofvend_LU":"Rubens","Notes_Sold":"","Note_Estimate":"","Note_Due":"PAID\rSvc Fnc funds requested 9/17","Date_Quoted":"09/05/2025","Date_Sold":"09/07/2025","Date_Closed":"09/16/2025","a_kf_Contacts":177275,"EST_EstCon_COBR::branch_name_short":"Connecticut","sumPaymentsMade":"","EST_Crew1::aa_FK_EMP":"267","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"159","c_FullAddress_Cat":"20 Canyon Dr, Westerly, RI 02891","Type":"Closed","Method_FinalPayment":"Service Finance","Method_FirstPayment":"Service Finance","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":"","Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"09/10/2025","Permit_Date_Expiration":"","Permit_Date_Finalized":"","Permit_Date_Received":"","EST_Crew1::Team Name":"Rubens","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"PM Rene","Est_EstSta::accountName":"Ryan OConnell","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(401) 559-6157","EST_EstCon::c_listDisplay":"Lisa Szaro ","isService":"","a_KP":256884,"Permit_description":""},"portalData":{},"recordId":"68696","modId":"733"},{"fieldData":{"c_FullName_LU":"Cider Mill Heights Condominium Assoc","a_KP_txt":2256546,"Date_StartPlanned":"09/11/2025","AllElements_TotalWasteSquares":14.39,"job_city":"Ellington","c_lapse_currentDate_StartPlanned":"Past 11 days","job_state":"CT","Type_Install":"Roof Replacement","Date_Contracted":"09/03/2025","prodCheckList_Call_1":"09/04/2025","prodCheckList_Call_2":"09/04/2025","prodCheckList_orderMaterialsDATE":"","Staff_PM_LU":"PM Diego","Permit_IPI":"","Notes_Production":"","GrandTotal_Indexed":13173.76,"salesName_LU":"Ryan Wongli","c_paymentsRemainingAmt_Indexed":754.95,"isInsuranceJob":"","roofvend_LU":"LT","Notes_Sold":"RW has sent change order to get tax and address warranty","Note_Estimate":"","Note_Due":"9/11 - Diego has check & Cider Mill will send balance (CCA)","Date_Quoted":"08/26/2025","Date_Sold":"08/27/2025","Date_Closed":"09/11/2025","a_kf_Contacts":176981,"EST_EstCon_COBR::branch_name_short":"Connecticut","sumPaymentsMade":12418.81,"EST_Crew1::aa_FK_EMP":"268","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"130","c_FullAddress_Cat":"1 Maple St Unit 20, Ellington, CT 06029","Type":"Closed","Method_FinalPayment":"Check","Method_FirstPayment":"Check","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":"","Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"09/05/2025","Permit_Date_Expiration":"","Permit_Date_Finalized":"","Permit_Date_Received":"09/18/2025","EST_Crew1::Team Name":"LT","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"PM Diego","Est_EstSta::accountName":"Ryan Wongli","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(860) 375-1042","EST_EstCon::c_listDisplay":"Cider Mill Heights Condominium Assoc","isService":"","a_KP":256546,"Permit_description":""},"portalData":{},"recordId":"68358","modId":"1199"},{"fieldData":{"c_FullName_LU":"Robert T Farrell","a_KP_txt":2256337,"Date_StartPlanned":"08/28/2025","AllElements_TotalWasteSquares":17.4,"job_city":"Oakdale","c_lapse_currentDate_StartPlanned":"Past 25 days","job_state":"CT","Type_Install":"Roof Replacement","Date_Contracted":"08/20/2025","prodCheckList_Call_1":"08/20/2025","prodCheckList_Call_2":"08/21/2025","prodCheckList_orderMaterialsDATE":"","Staff_PM_LU":"PM Diego","Permit_IPI":"","Notes_Production":"8/29 - Text JB on loan adj","GrandTotal_Indexed":21278.7,"salesName_LU":"Ryan OConnell","c_paymentsRemainingAmt_Indexed":1278.7,"isInsuranceJob":"","roofvend_LU":"LT","Notes_Sold":"Need CO signed","Note_Estimate":"","Note_Due":"PAID\rSvc Fnc funds requested 8/29. Will pay remaining balance out of pocket.","Date_Quoted":"08/19/2025","Date_Sold":"08/19/2025","Date_Closed":"08/28/2025","a_kf_Contacts":177104,"EST_EstCon_COBR::branch_name_short":"Connecticut","sumPaymentsMade":20000,"EST_Crew1::aa_FK_EMP":"268","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"130","c_FullAddress_Cat":"67 Georgia Rd, Oakdale, CT 06370","Type":"Closed","Method_FinalPayment":"Service Finance","Method_FirstPayment":"","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":"","Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"08/26/2025","Permit_Date_Expiration":"","Permit_Date_Finalized":"","Permit_Date_Received":"","EST_Crew1::Team Name":"LT","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"PM Diego","Est_EstSta::accountName":"Ryan OConnell","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(860) 949-2106","EST_EstCon::c_listDisplay":"Robert T Farrell","isService":"","a_KP":256337,"Permit_description":""},"portalData":{},"recordId":"68149","modId":"1456"},{"fieldData":{"c_FullName_LU":"Al  Merone","a_KP_txt":4256277,"Date_StartPlanned":"09/11/2025","AllElements_TotalWasteSquares":16.74,"job_city":"Tuckahoe","c_lapse_currentDate_StartPlanned":"Past 11 days","job_state":"NY","Type_Install":"Cleaning","Date_Contracted":"08/29/2025","prodCheckList_Call_1":"08/29/2025","prodCheckList_Call_2":"08/29/2025","prodCheckList_orderMaterialsDATE":"","Staff_PM_LU":"Aidan - Gutters","Permit_IPI":"","Notes_Production":"Set 9/11 3rd stop W/ Aidan & Kevin- Roof Cleaning","GrandTotal_Indexed":1259.86,"salesName_LU":"","c_paymentsRemainingAmt_Indexed":881.9,"isInsuranceJob":"","roofvend_LU":"Kevin Baldwin","Notes_Sold":"","Note_Estimate":"","Note_Due":"9/18 - working w/ cust on reduction\rCust unhappy with Cleaning - need to resend crew","Date_Quoted":"08/26/2025","Date_Sold":"08/29/2025","Date_Closed":"09/12/2025","a_kf_Contacts":177200,"EST_EstCon_COBR::branch_name_short":"Hudson Valley","sumPaymentsMade":377.96,"EST_Crew1::aa_FK_EMP":"327","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"243","c_FullAddress_Cat":"109 Chittenden Ave, Tuckahoe, NY 10707","Type":"Closed","Method_FinalPayment":"","Method_FirstPayment":"","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":1,"Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"","Permit_Date_Expiration":"","Permit_Date_Finalized":"","Permit_Date_Received":"","EST_Crew1::Team Name":"Kevin Baldwin","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"Aidan - Gutters","Est_EstSta::accountName":"","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(914) 843-3041","EST_EstCon::c_listDisplay":"Al  Merone","isService":"","a_KP":256277,"Permit_description":""},"portalData":{},"recordId":"68089","modId":"1032"},{"fieldData":{"c_FullName_LU":"Miklos Lengyel","a_KP_txt":4256088,"Date_StartPlanned":"09/15/2025","AllElements_TotalWasteSquares":0,"job_city":"Amenia","c_lapse_currentDate_StartPlanned":"Past 7 days","job_state":"NY","Type_Install":"Roof Replacement","Date_Contracted":"08/09/2025","prodCheckList_Call_1":"08/18/2025","prodCheckList_Call_2":"09/09/2025","prodCheckList_orderMaterialsDATE":"09/11/2025","Staff_PM_LU":"PM Anthony","Permit_IPI":"","Notes_Production":"","GrandTotal_Indexed":9800.53,"salesName_LU":"Christopher Dee","c_paymentsRemainingAmt_Indexed":9800.53,"isInsuranceJob":"","roofvend_LU":"Team Luis Nivelo Guamani","Notes_Sold":"","Note_Estimate":"","Note_Due":"PAID\rSvc Fnc funds requested 9/16","Date_Quoted":"08/08/2025","Date_Sold":"08/09/2025","Date_Closed":"09/15/2025","a_kf_Contacts":176990,"EST_EstCon_COBR::branch_name_short":"Hudson Valley","sumPaymentsMade":"","EST_Crew1::aa_FK_EMP":"348","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"343","c_FullAddress_Cat":"40 Mechanic St, Amenia, NY 12501","Type":"Closed","Method_FinalPayment":"Service Finance","Method_FirstPayment":"Service Finance","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":"","Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"08/19/2025","Permit_Date_Expiration":"","Permit_Date_Finalized":"","Permit_Date_Received":"09/18/2025","EST_Crew1::Team Name":"Team Luis Nivelo Guamani","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"PM Anthony","Est_EstSta::accountName":"Christopher Dee","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(518) 821-2131","EST_EstCon::c_listDisplay":"Miklos Lengyel","isService":"","a_KP":256088,"Permit_description":""},"portalData":{},"recordId":"67900","modId":"1754"},{"fieldData":{"c_FullName_LU":"Dalana Cormier","a_KP_txt":5255975,"Date_StartPlanned":"08/19/2025","AllElements_TotalWasteSquares":16.45,"job_city":"Athol","c_lapse_currentDate_StartPlanned":"Past 34 days","job_state":"MA","Type_Install":"Roof Replacement","Date_Contracted":"08/05/2025","prodCheckList_Call_1":"08/08/2025","prodCheckList_Call_2":"08/13/2025","prodCheckList_orderMaterialsDATE":"08/13/2025","Staff_PM_LU":"PM Rene","Permit_IPI":"","Notes_Production":"Need SCR signed to close","GrandTotal_Indexed":11774.1,"salesName_LU":"Ryan Wongli","c_paymentsRemainingAmt_Indexed":198,"isInsuranceJob":"","roofvend_LU":"Rubens","Notes_Sold":"","Note_Estimate":"","Note_Due":"RJ has $198 for plywood\rPAID\rSvc Fnc funds requested 8/23","Date_Quoted":"08/05/2025","Date_Sold":"08/05/2025","Date_Closed":"08/19/2025","a_kf_Contacts":176826,"EST_EstCon_COBR::branch_name_short":"Boston","sumPaymentsMade":11576.1,"EST_Crew1::aa_FK_EMP":"267","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"159","c_FullAddress_Cat":"100 Narrow Ln, Athol, MA 01331","Type":"Closed","Method_FinalPayment":"Service Finance","Method_FirstPayment":"Service Finance","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":"","Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"09/18/2025","Permit_Date_Expiration":"","Permit_Date_Finalized":"","Permit_Date_Received":"09/18/2025","EST_Crew1::Team Name":"Rubens","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"PM Rene","Est_EstSta::accountName":"Ryan Wongli","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(978) 571-6612","EST_EstCon::c_listDisplay":"Dalana Cormier","isService":"","a_KP":255975,"Permit_description":""},"portalData":{},"recordId":"67787","modId":"2085"},{"fieldData":{"c_FullName_LU":"Roslyn Gaitor","a_KP_txt":4255904,"Date_StartPlanned":"09/16/2025","AllElements_TotalWasteSquares":0,"job_city":"Walden","c_lapse_currentDate_StartPlanned":"Past 6 days","job_state":"NY","Type_Install":"Gutter Replacement","Date_Contracted":"08/06/2025","prodCheckList_Call_1":"08/11/2025","prodCheckList_Call_2":"08/11/2025","prodCheckList_orderMaterialsDATE":"08/10/2025","Staff_PM_LU":"Hunter - Gutters","Permit_IPI":"","Notes_Production":"Resched for 9/16 WHITE w/Hunter & Aidan\rSet for 9/18 WHITE HF Comp w/Aidan & Kevin","GrandTotal_Indexed":6710.53,"salesName_LU":"Christopher Dee","c_paymentsRemainingAmt_Indexed":6710.53,"isInsuranceJob":"","roofvend_LU":"Aidan","Notes_Sold":"needs payment","Note_Estimate":"","Note_Due":"PAID\rSvc Fnc funds requested 9/17","Date_Quoted":"08/04/2025","Date_Sold":"08/06/2025","Date_Closed":"09/16/2025","a_kf_Contacts":176093,"EST_EstCon_COBR::branch_name_short":"Hudson Valley","sumPaymentsMade":"","EST_Crew1::aa_FK_EMP":"243","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"175","c_FullAddress_Cat":"3 Galloway Ln, Walden, NY 12586","Type":"Closed","Method_FinalPayment":"Service Finance","Method_FirstPayment":"Service Finance","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":1,"Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"","Permit_Date_Expiration":"","Permit_Date_Finalized":"","Permit_Date_Received":"","EST_Crew1::Team Name":"Aidan","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"Hunter - Gutters","Est_EstSta::accountName":"Christopher Dee","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(917) 293-3110","EST_EstCon::c_listDisplay":"Roslyn Gaitor","isService":"","a_KP":255904,"Permit_description":""},"portalData":{},"recordId":"67716","modId":"2435"},{"fieldData":{"c_FullName_LU":"Antonio Volpicelli","a_KP_txt":2255900,"Date_StartPlanned":"08/07/2025","AllElements_TotalWasteSquares":38.69,"job_city":"Salem","c_lapse_currentDate_StartPlanned":"Past 46 days","job_state":"CT","Type_Install":"Roof Replacement","Date_Contracted":"08/06/2025","prodCheckList_Call_1":"","prodCheckList_Call_2":"","prodCheckList_orderMaterialsDATE":"","Staff_PM_LU":"PM Diego","Permit_IPI":"","Notes_Production":"8/26 - Window to be repaired 9/13 - Adam working with cust for partial payment.","GrandTotal_Indexed":23000,"salesName_LU":"Ryan Wongli","c_paymentsRemainingAmt_Indexed":8000,"isInsuranceJob":"","roofvend_LU":"LT","Notes_Sold":"","Note_Estimate":"","Note_Due":"9/8 - Cust pd $8K will pay remainder on 10/2.\rAdam is in contact w/ cust for payment","Date_Quoted":"08/05/2025","Date_Sold":"08/05/2025","Date_Closed":"08/07/2025","a_kf_Contacts":176630,"EST_EstCon_COBR::branch_name_short":"Connecticut","sumPaymentsMade":15000,"EST_Crew1::aa_FK_EMP":"268","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"130","c_FullAddress_Cat":"155 West Road , Salem, CT 06420","Type":"Closed","Method_FinalPayment":"Check","Method_FirstPayment":"Check","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":"","Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"08/08/2025","Permit_Date_Expiration":"","Permit_Date_Finalized":"","Permit_Date_Received":"09/08/2025","EST_Crew1::Team Name":"LT","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"PM Diego","Est_EstSta::accountName":"Ryan Wongli","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(415) 259-7433","EST_EstCon::c_listDisplay":"Antonio Volpicelli","isService":"","a_KP":255900,"Permit_description":"8/25 In review\rpermit in review 8/15\rPERMIT OBTAINED 9/2"},"portalData":{},"recordId":"67712","modId":"2319"},{"fieldData":{"c_FullName_LU":"Mary Lou Nilsen (owner)","a_KP_txt":4255899,"Date_StartPlanned":"09/17/2025","AllElements_TotalWasteSquares":0,"job_city":"Saugerties","c_lapse_currentDate_StartPlanned":"Past 5 days","job_state":"NY","Type_Install":"Gutter Replacement","Date_Contracted":"08/04/2025","prodCheckList_Call_1":"08/05/2025","prodCheckList_Call_2":"08/06/2025","prodCheckList_orderMaterialsDATE":"08/22/2025","Staff_PM_LU":"Aidan - Gutters","Permit_IPI":"","Notes_Production":"Set for 9/17 WHITE HF Compw/Hunter & Drell","GrandTotal_Indexed":6043.82,"salesName_LU":"James Rathel","c_paymentsRemainingAmt_Indexed":6043.82,"isInsuranceJob":"","roofvend_LU":"Kevin Baldwin","Notes_Sold":"","Note_Estimate":"<p>Set for 9/17 HF Comp WHITE w/Hunter &amp; Drell</p>","Note_Due":"Enerbank funds requested 9/18","Date_Quoted":"08/04/2025","Date_Sold":"08/04/2025","Date_Closed":"09/17/2025","a_kf_Contacts":176157,"EST_EstCon_COBR::branch_name_short":"Hudson Valley","sumPaymentsMade":"","EST_Crew1::aa_FK_EMP":"327","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"243","c_FullAddress_Cat":"965 Rte 212 , Saugerties, NY 12477","Type":"Closed","Method_FinalPayment":"EnerBank","Method_FirstPayment":"EnerBank","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":1,"Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"","Permit_Date_Expiration":"","Permit_Date_Finalized":"","Permit_Date_Received":"","EST_Crew1::Team Name":"Kevin Baldwin","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"Aidan - Gutters","Est_EstSta::accountName":"James Rathel","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(845) 594-8172","EST_EstCon::c_listDisplay":"Mary Lou Nilsen (owner)","isService":"","a_KP":255899,"Permit_description":""},"portalData":{},"recordId":"67711","modId":"2310"},{"fieldData":{"c_FullName_LU":"Brian Harrington","a_KP_txt":3255748,"Date_StartPlanned":"09/12/2025","AllElements_TotalWasteSquares":0,"job_city":"Charlestown","c_lapse_currentDate_StartPlanned":"Past 10 days","job_state":"RI","Type_Install":"Doors","Date_Contracted":"08/04/2025","prodCheckList_Call_1":"08/06/2025","prodCheckList_Call_2":"08/06/2025","prodCheckList_orderMaterialsDATE":"","Staff_PM_LU":"PM Joshua","Permit_IPI":"","Notes_Production":"Set 9/12 W/Josh & Kevin\r\r8/15 Josh to measure doors and windows","GrandTotal_Indexed":13047.09,"salesName_LU":"Ryan OConnell","c_paymentsRemainingAmt_Indexed":9132.96,"isInsuranceJob":"","roofvend_LU":"Kevin Baldwin","Notes_Sold":"","Note_Estimate":"","Note_Due":"9/17 - Do not call - Need to talk to Pete regarding payment","Date_Quoted":"07/30/2025","Date_Sold":"08/04/2025","Date_Closed":"09/16/2025","a_kf_Contacts":175466,"EST_EstCon_COBR::branch_name_short":"Connecticut","sumPaymentsMade":3914.13,"EST_Crew1::aa_FK_EMP":"327","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"250","c_FullAddress_Cat":"49 Ft Ninigret Rd, Charlestown, RI 02813","Type":"Closed","Method_FinalPayment":"","Method_FirstPayment":"","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":"","Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"08/06/2025","Permit_Date_Expiration":"","Permit_Date_Finalized":"","Permit_Date_Received":"","EST_Crew1::Team Name":"Kevin Baldwin","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"PM Joshua","Est_EstSta::accountName":"Ryan OConnell","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(914) 907-5100","EST_EstCon::c_listDisplay":"Brian Harrington","isService":"","a_KP":255748,"Permit_description":"9/12 Permit approved and ready for payment GP to handle.\r2 entry doors"},"portalData":{},"recordId":"67560","modId":"1935"},{"fieldData":{"c_FullName_LU":"Lisa Muscanell","a_KP_txt":2255611,"Date_StartPlanned":"09/18/2025","AllElements_TotalWasteSquares":27.17,"job_city":"Manchester","c_lapse_currentDate_StartPlanned":"Past 4 days","job_state":"CT","Type_Install":"Roof Replacement","Date_Contracted":"07/27/2025","prodCheckList_Call_1":"08/02/2025","prodCheckList_Call_2":"08/02/2025","prodCheckList_orderMaterialsDATE":"","Staff_PM_LU":"PM Diego","Permit_IPI":"","Notes_Production":"Waiting for insulation ","GrandTotal_Indexed":24272.5,"salesName_LU":"James Rathel","c_paymentsRemainingAmt_Indexed":24272.5,"isInsuranceJob":"","roofvend_LU":"LT","Notes_Sold":"","Note_Estimate":"","Note_Due":"Svc Fnc funds requested 9/20","Date_Quoted":"07/26/2025","Date_Sold":"07/27/2025","Date_Closed":"09/18/2025","a_kf_Contacts":157246,"EST_EstCon_COBR::branch_name_short":"Connecticut","sumPaymentsMade":"","EST_Crew1::aa_FK_EMP":"268","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"130","c_FullAddress_Cat":"30 Dennison Ridge Dr, Manchester, CT 06040","Type":"Closed","Method_FinalPayment":"Service Finance","Method_FirstPayment":"Service Finance","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":"","Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"07/29/2025","Permit_Date_Expiration":"02/17/2026","Permit_Date_Finalized":"","Permit_Date_Received":"08/25/2025","EST_Crew1::Team Name":"LT","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"PM Diego","Est_EstSta::accountName":"James Rathel","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(860) 305-6706","EST_EstCon::c_listDisplay":"Lisa Muscanell","isService":"","a_KP":255611,"Permit_description":"8/25 Permit is in\rpermit approved, having an issue with their system to obtain permit 8/15"},"portalData":{},"recordId":"67423","modId":"2423"},{"fieldData":{"c_FullName_LU":"Lisa Muscanell","a_KP_txt":2255610,"Date_StartPlanned":"09/15/2025","AllElements_TotalWasteSquares":27.17,"job_city":"Manchester","c_lapse_currentDate_StartPlanned":"Past 7 days","job_state":"CT","Type_Install":"Insulation","Date_Contracted":"07/28/2025","prodCheckList_Call_1":"07/29/2025","prodCheckList_Call_2":"08/01/2025","prodCheckList_orderMaterialsDATE":"07/30/2025","Staff_PM_LU":"Hunter - Gutters","Permit_IPI":"","Notes_Production":"Insulation set for 9/15 & 9/16 w/William & Andrell\rlvm to sched gutters and insulation","GrandTotal_Indexed":10157.8,"salesName_LU":"James Rathel","c_paymentsRemainingAmt_Indexed":10157.8,"isInsuranceJob":"","roofvend_LU":"Andrell","Notes_Sold":"","Note_Estimate":"","Note_Due":"Svc Fnc funds requested 9/20","Date_Quoted":"07/26/2025","Date_Sold":"07/27/2025","Date_Closed":"09/17/2025","a_kf_Contacts":157246,"EST_EstCon_COBR::branch_name_short":"Connecticut","sumPaymentsMade":"","EST_Crew1::aa_FK_EMP":"240","EST_Crew2::aa_FK_EMP":"169","EST_Crew3::aa_FK_EMP":"183","EST_Staff_PM::aa_FK_EMP":"175","c_FullAddress_Cat":"30 Dennison Ridge Dr, Manchester, CT 06040","Type":"Closed","Method_FinalPayment":"Service Finance","Method_FirstPayment":"Service Finance","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":1,"Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"","Permit_Date_Expiration":"","Permit_Date_Finalized":"","Permit_Date_Received":"","EST_Crew1::Team Name":"Andrell","EST_Crew2::Team Name":"JohnR","EST_Crew3::Team Name":"Denis","EST_Staff_PM::Team Name":"Hunter - Gutters","Est_EstSta::accountName":"James Rathel","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(860) 305-6706","EST_EstCon::c_listDisplay":"Lisa Muscanell","isService":"","a_KP":255610,"Permit_description":""},"portalData":{},"recordId":"67422","modId":"3097"},{"fieldData":{"c_FullName_LU":"Kevin Douglas","a_KP_txt":4255572,"Date_StartPlanned":"09/11/2025","AllElements_TotalWasteSquares":2.6,"job_city":"Beacon","c_lapse_currentDate_StartPlanned":"Past 11 days","job_state":"NY","Type_Install":"Gutter Replacement","Date_Contracted":"07/25/2025","prodCheckList_Call_1":"07/28/2025","prodCheckList_Call_2":"07/29/2025","prodCheckList_orderMaterialsDATE":"07/26/2025","Staff_PM_LU":"Aidan - Gutters","Permit_IPI":"","Notes_Production":"WHITE set for 9/11 w/Aidan & Kevin HFComp \rlvm to sched","GrandTotal_Indexed":1293.69,"salesName_LU":"James Rathel","c_paymentsRemainingAmt_Indexed":1293.69,"isInsuranceJob":"","roofvend_LU":"Kevin Baldwin","Notes_Sold":"","Note_Estimate":"","Note_Due":"","Date_Quoted":"07/24/2025","Date_Sold":"07/25/2025","Date_Closed":"09/11/2025","a_kf_Contacts":176197,"EST_EstCon_COBR::branch_name_short":"Hudson Valley","sumPaymentsMade":"","EST_Crew1::aa_FK_EMP":"","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"243","c_FullAddress_Cat":"18 Victor Rd, Beacon, NY 12508","Type":"Closed","Method_FinalPayment":"EnerBank","Method_FirstPayment":"EnerBank","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":1,"Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"","Permit_Date_Expiration":"","Permit_Date_Finalized":"","Permit_Date_Received":"","EST_Crew1::Team Name":"","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"Aidan - Gutters","Est_EstSta::accountName":"James Rathel","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(914) 475-4083","EST_EstCon::c_listDisplay":"Kevin Douglas","isService":"","a_KP":255572,"Permit_description":""},"portalData":{},"recordId":"67384","modId":"3062"},{"fieldData":{"c_FullName_LU":"Kevin Douglas","a_KP_txt":4255571,"Date_StartPlanned":"08/18/2025","AllElements_TotalWasteSquares":2.76,"job_city":"Beacon","c_lapse_currentDate_StartPlanned":"Past 35 days","job_state":"NY","Type_Install":"Roof Replacement","Date_Contracted":"07/25/2025","prodCheckList_Call_1":"07/28/2025","prodCheckList_Call_2":"07/29/2025","prodCheckList_orderMaterialsDATE":"07/26/2025","Staff_PM_LU":"S Pete","Permit_IPI":"","Notes_Production":"Set for 8/18 w/John & Denis\rLeft vm to schedule","GrandTotal_Indexed":3141.22,"salesName_LU":"James Rathel","c_paymentsRemainingAmt_Indexed":3141.22,"isInsuranceJob":"","roofvend_LU":"JohnR","Notes_Sold":"","Note_Estimate":"","Note_Due":"9/8 - Enerbank waiting on add'l work (gutters/siding)","Date_Quoted":"07/24/2025","Date_Sold":"07/25/2025","Date_Closed":"09/18/2025","a_kf_Contacts":176197,"EST_EstCon_COBR::branch_name_short":"Hudson Valley","sumPaymentsMade":"","EST_Crew1::aa_FK_EMP":"169","EST_Crew2::aa_FK_EMP":"183","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"78","c_FullAddress_Cat":"18 Victor Rd, Beacon, NY 12508","Type":"Closed","Method_FinalPayment":"EnerBank","Method_FirstPayment":"EnerBank","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":1,"Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"","Permit_Date_Expiration":"","Permit_Date_Finalized":"","Permit_Date_Received":"","EST_Crew1::Team Name":"JohnR","EST_Crew2::Team Name":"Denis","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"S Pete","Est_EstSta::accountName":"James Rathel","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(914) 475-4083","EST_EstCon::c_listDisplay":"Kevin Douglas","isService":"","a_KP":255571,"Permit_description":""},"portalData":{},"recordId":"67383","modId":"2749"},{"fieldData":{"c_FullName_LU":"Kevin Scanlan","a_KP_txt":4255519,"Date_StartPlanned":"09/12/2025","AllElements_TotalWasteSquares":16.36,"job_city":"Carmel","c_lapse_currentDate_StartPlanned":"Past 10 days","job_state":"NY","Type_Install":"Roof Replacement","Date_Contracted":"07/23/2025","prodCheckList_Call_1":"08/11/2025","prodCheckList_Call_2":"09/02/2025","prodCheckList_orderMaterialsDATE":"09/08/2025","Staff_PM_LU":"PM Anthony","Permit_IPI":"","Notes_Production":"lvm to let him know we are waiting on the permit for the roof.  Once received PM Anthony Babcock will reach out to schedule.","GrandTotal_Indexed":20069.48,"salesName_LU":"James Rathel","c_paymentsRemainingAmt_Indexed":14878.74,"isInsuranceJob":"","roofvend_LU":"Team Luis Nivelo Guamani","Notes_Sold":"","Note_Estimate":"","Note_Due":"9/17 - Anthony mailing check","Date_Quoted":"07/23/2025","Date_Sold":"07/23/2025","Date_Closed":"09/12/2025","a_kf_Contacts":176339,"EST_EstCon_COBR::branch_name_short":"Hudson Valley","sumPaymentsMade":5190.74,"EST_Crew1::aa_FK_EMP":"348","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"343","c_FullAddress_Cat":"26 Avery Rd, Carmel, NY 10512","Type":"Closed","Method_FinalPayment":"Check","Method_FirstPayment":"Check","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":"","Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"07/25/2025","Permit_Date_Expiration":"","Permit_Date_Finalized":"","Permit_Date_Received":"","EST_Crew1::Team Name":"Team Luis Nivelo Guamani","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"PM Anthony","Est_EstSta::accountName":"James Rathel","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(845) 300-6987","EST_EstCon::c_listDisplay":"Kevin Scanlan","isService":"","a_KP":255519,"Permit_description":"9/12 - permit sent to us\r8/25 permit still in review. GP checking today\rpermit in review 8/15"},"portalData":{},"recordId":"67331","modId":"2400"},{"fieldData":{"c_FullName_LU":"Kevin Scanlan","a_KP_txt":4255517,"Date_StartPlanned":"09/12/2025","AllElements_TotalWasteSquares":0,"job_city":"Carmel","c_lapse_currentDate_StartPlanned":"Past 10 days","job_state":"NY","Type_Install":"RainDrop","Date_Contracted":"07/23/2025","prodCheckList_Call_1":"08/11/2025","prodCheckList_Call_2":"","prodCheckList_orderMaterialsDATE":"","Staff_PM_LU":"PM Anthony","Permit_IPI":"","Notes_Production":"","GrandTotal_Indexed":2040.56,"salesName_LU":"James Rathel","c_paymentsRemainingAmt_Indexed":1428.39,"isInsuranceJob":"","roofvend_LU":"Team Luis Nivelo Guamani","Notes_Sold":"","Note_Estimate":"","Note_Due":"9/17 - Anthony mailing check","Date_Quoted":"07/23/2025","Date_Sold":"07/23/2025","Date_Closed":"09/15/2025","a_kf_Contacts":176339,"EST_EstCon_COBR::branch_name_short":"Hudson Valley","sumPaymentsMade":612.17,"EST_Crew1::aa_FK_EMP":"348","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"343","c_FullAddress_Cat":"26 Avery Rd, Carmel, NY 10512","Type":"Closed","Method_FinalPayment":"Check","Method_FirstPayment":"Check","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":1,"Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"","Permit_Date_Expiration":"","Permit_Date_Finalized":"","Permit_Date_Received":"","EST_Crew1::Team Name":"Team Luis Nivelo Guamani","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"PM Anthony","Est_EstSta::accountName":"James Rathel","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(845) 300-6987","EST_EstCon::c_listDisplay":"Kevin Scanlan","isService":"","a_KP":255517,"Permit_description":""},"portalData":{},"recordId":"67329","modId":"2308"},{"fieldData":{"c_FullName_LU":"Warren Hunter","a_KP_txt":2255209,"Date_StartPlanned":"08/25/2025","AllElements_TotalWasteSquares":5.16,"job_city":"Hartford","c_lapse_currentDate_StartPlanned":"Past 28 days","job_state":"CT","Type_Install":"Roof Replacement","Date_Contracted":"07/25/2025","prodCheckList_Call_1":"08/12/2025","prodCheckList_Call_2":"08/12/2025","prodCheckList_orderMaterialsDATE":"08/12/2025","Staff_PM_LU":"S Pete","Permit_IPI":"","Notes_Production":"Set for 8/25 - 8/27 w/John & Denis","GrandTotal_Indexed":11823.2,"salesName_LU":"Ryan OConnell","c_paymentsRemainingAmt_Indexed":8418.74,"isInsuranceJob":"","roofvend_LU":"JohnR","Notes_Sold":"Need to review structural damage w Pete","Note_Estimate":"","Note_Due":"9/18 l/m about pay link JL\r9/15 tt mr pls resend link JL\r9/12 L/m bal due JL\r9/2 - Payment link sent\r","Date_Quoted":"07/14/2025","Date_Sold":"07/25/2025","Date_Closed":"08/27/2025","a_kf_Contacts":176045,"EST_EstCon_COBR::branch_name_short":"Connecticut","sumPaymentsMade":3404.46,"EST_Crew1::aa_FK_EMP":"169","EST_Crew2::aa_FK_EMP":"183","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"78","c_FullAddress_Cat":"317 Ridgefield St, Hartford, CT 06112","Type":"Closed","Method_FinalPayment":"","Method_FirstPayment":"","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":1,"Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"","Permit_Date_Expiration":"","Permit_Date_Finalized":"","Permit_Date_Received":"","EST_Crew1::Team Name":"JohnR","EST_Crew2::Team Name":"Denis","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"S Pete","Est_EstSta::accountName":"Ryan OConnell","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(860) 922-5345","EST_EstCon::c_listDisplay":"Warren Hunter","isService":"","a_KP":255209,"Permit_description":""},"portalData":{},"recordId":"67019","modId":"2370"},{"fieldData":{"c_FullName_LU":"Heather Marchegiani","a_KP_txt":2254977,"Date_StartPlanned":"08/13/2025","AllElements_TotalWasteSquares":35.1,"job_city":"South Windsor","c_lapse_currentDate_StartPlanned":"Past 40 days","job_state":"CT","Type_Install":"Cleaning","Date_Contracted":"07/15/2025","prodCheckList_Call_1":"07/16/2025","prodCheckList_Call_2":"07/16/2025","prodCheckList_orderMaterialsDATE":"","Staff_PM_LU":"Hunter - Gutters","Permit_IPI":"","Notes_Production":"set for 8/13 with Hunter","GrandTotal_Indexed":225,"salesName_LU":"Koral Morin","c_paymentsRemainingAmt_Indexed":225,"isInsuranceJob":"","roofvend_LU":"Andrell","Notes_Sold":"","Note_Estimate":"","Note_Due":"8/20 - Groupon code given to Stephanie","Date_Quoted":"07/08/2025","Date_Sold":"07/15/2025","Date_Closed":"08/13/2025","a_kf_Contacts":175954,"EST_EstCon_COBR::branch_name_short":"Connecticut","sumPaymentsMade":"","EST_Crew1::aa_FK_EMP":"240","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"175","c_FullAddress_Cat":"5 Vintage Ln, South Windsor, CT 06074","Type":"Closed","Method_FinalPayment":"","Method_FirstPayment":"","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":1,"Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"","Permit_Date_Expiration":"","Permit_Date_Finalized":"","Permit_Date_Received":"","EST_Crew1::Team Name":"Andrell","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"Hunter - Gutters","Est_EstSta::accountName":"Koral Morin","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(860) 490-6192","EST_EstCon::c_listDisplay":"Heather Marchegiani","isService":"","a_KP":254977,"Permit_description":""},"portalData":{},"recordId":"66787","modId":"2724"},{"fieldData":{"c_FullName_LU":"Kirk Kamien","a_KP_txt":3254964,"Date_StartPlanned":"08/25/2025","AllElements_TotalWasteSquares":28.82,"job_city":"North Kingstown","c_lapse_currentDate_StartPlanned":"Past 28 days","job_state":"RI","Type_Install":"Roof Replacement","Date_Contracted":"07/08/2025","prodCheckList_Call_1":"07/12/2025","prodCheckList_Call_2":"07/14/2025","prodCheckList_orderMaterialsDATE":"08/19/2025","Staff_PM_LU":"PM Rene","Permit_IPI":"","Notes_Production":"","GrandTotal_Indexed":46266.63,"salesName_LU":"Ryan Wongli","c_paymentsRemainingAmt_Indexed":2000,"isInsuranceJob":"","roofvend_LU":"Rubens","Notes_Sold":"Waiting on Payment","Note_Estimate":"","Note_Due":"9/15 tt Mr. not happy with install Ben/RJ aware emailed Joni JL\r9/12 l/m bal due JL","Date_Quoted":"07/08/2025","Date_Sold":"07/08/2025","Date_Closed":"08/26/2025","a_kf_Contacts":174521,"EST_EstCon_COBR::branch_name_short":"Connecticut","sumPaymentsMade":44266.63,"EST_Crew1::aa_FK_EMP":"267","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"159","c_FullAddress_Cat":"201 Narrow Ln, North Kingstown, RI 02852","Type":"Closed","Method_FinalPayment":"Check","Method_FirstPayment":"Check","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":"","Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"07/11/2025","Permit_Date_Expiration":"01/22/2026","Permit_Date_Finalized":"","Permit_Date_Received":"07/22/2025","EST_Crew1::Team Name":"Rubens","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"PM Rene","Est_EstSta::accountName":"Ryan Wongli","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(401) 228-4027","EST_EstCon::c_listDisplay":"Kirk Kamien","isService":"","a_KP":254964,"Permit_description":""},"portalData":{},"recordId":"66774","modId":"3289"},{"fieldData":{"c_FullName_LU":"Lisa Muscanell","a_KP_txt":2254828,"Date_StartPlanned":"09/19/2025","AllElements_TotalWasteSquares":0,"job_city":"Manchester","c_lapse_currentDate_StartPlanned":"Past 3 days","job_state":"CT","Type_Install":"Gutter Shutter","Date_Contracted":"07/27/2025","prodCheckList_Call_1":"07/29/2025","prodCheckList_Call_2":"08/19/2024","prodCheckList_orderMaterialsDATE":"08/16/2025","Staff_PM_LU":"Aidan - Gutters","Permit_IPI":"","Notes_Production":"Changed to Aidan and Kevin, still set for 9/19 GS WHITE","GrandTotal_Indexed":8742.6,"salesName_LU":"James Rathel","c_paymentsRemainingAmt_Indexed":8742.6,"isInsuranceJob":"","roofvend_LU":"Kevin Baldwin","Notes_Sold":"","Note_Estimate":"","Note_Due":"Svc Fnc funds requested 9/20","Date_Quoted":"07/02/2025","Date_Sold":"07/27/2025","Date_Closed":"09/19/2025","a_kf_Contacts":157246,"EST_EstCon_COBR::branch_name_short":"Connecticut","sumPaymentsMade":"","EST_Crew1::aa_FK_EMP":"327","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"243","c_FullAddress_Cat":"30 Dennison Ridge Dr, Manchester, CT 06040","Type":"Closed","Method_FinalPayment":"Service Finance","Method_FirstPayment":"Service Finance","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":1,"Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"","Permit_Date_Expiration":"","Permit_Date_Finalized":"","Permit_Date_Received":"","EST_Crew1::Team Name":"Kevin Baldwin","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"Aidan - Gutters","Est_EstSta::accountName":"James Rathel","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(860) 305-6706","EST_EstCon::c_listDisplay":"Lisa Muscanell","isService":"","a_KP":254828,"Permit_description":""},"portalData":{},"recordId":"66638","modId":"2740"},{"fieldData":{"c_FullName_LU":"Melissa Higley","a_KP_txt":4254773,"Date_StartPlanned":"08/30/2025","AllElements_TotalWasteSquares":9.93,"job_city":"Mamaroneck","c_lapse_currentDate_StartPlanned":"Past 23 days","job_state":"NY","Type_Install":"Roof Replacement","Date_Contracted":"07/06/2025","prodCheckList_Call_1":"07/17/2025","prodCheckList_Call_2":"08/19/2025","prodCheckList_orderMaterialsDATE":"08/19/2025","Staff_PM_LU":"PM Anthony","Permit_IPI":"","Notes_Production":"lvm to let her know we are still waiting for the permit andd her new PM is Anthony Babcock","GrandTotal_Indexed":30899.29,"salesName_LU":"David Kenyon","c_paymentsRemainingAmt_Indexed":30899.29,"isInsuranceJob":"","roofvend_LU":"Team Luis Nivelo Guamani","Notes_Sold":"","Note_Estimate":"","Note_Due":"9/8 - SF wait on gutters (9/22)","Date_Quoted":"07/01/2025","Date_Sold":"07/06/2025","Date_Closed":"08/31/2025","a_kf_Contacts":175683,"EST_EstCon_COBR::branch_name_short":"Hudson Valley","sumPaymentsMade":"","EST_Crew1::aa_FK_EMP":"348","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"343","c_FullAddress_Cat":"310 Cooper Ave, Mamaroneck, NY 10543","Type":"Closed","Method_FinalPayment":"Service Finance","Method_FirstPayment":"Service Finance","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":"","Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"07/29/2025","Permit_Date_Expiration":"07/31/2026","Permit_Date_Finalized":"","Permit_Date_Received":"08/11/2025","EST_Crew1::Team Name":"Team Luis Nivelo Guamani","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"PM Anthony","Est_EstSta::accountName":"David Kenyon","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(919) 622-4695","EST_EstCon::c_listDisplay":"Melissa Higley","isService":"","a_KP":254773,"Permit_description":"permit obtained"},"portalData":{},"recordId":"66583","modId":"3202"},{"fieldData":{"c_FullName_LU":"Jessica Pereira","a_KP_txt":4254659,"Date_StartPlanned":"07/24/2025","AllElements_TotalWasteSquares":9.84,"job_city":"Ossining","c_lapse_currentDate_StartPlanned":"Past 60 days","job_state":"NY","Type_Install":"Roof Replacement","Date_Contracted":"06/28/2025","prodCheckList_Call_1":"07/01/2025","prodCheckList_Call_2":"","prodCheckList_orderMaterialsDATE":"","Staff_PM_LU":"PM Brendan ","Permit_IPI":"","Notes_Production":"","GrandTotal_Indexed":20720.79,"salesName_LU":"David Kenyon","c_paymentsRemainingAmt_Indexed":20720.79,"isInsuranceJob":"","roofvend_LU":"LG","Notes_Sold":"","Note_Estimate":"","Note_Due":"8/20 Gutters sche'd 9/23\r7/28 - Wait on gutters for SF","Date_Quoted":"06/28/2025","Date_Sold":"06/28/2025","Date_Closed":"07/24/2025","a_kf_Contacts":173360,"EST_EstCon_COBR::branch_name_short":"Hudson Valley","sumPaymentsMade":"","EST_Crew1::aa_FK_EMP":"270","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"306","c_FullAddress_Cat":"25 1st Ave, Ossining, NY 10562","Type":"Closed","Method_FinalPayment":"Service Finance","Method_FirstPayment":"Service Finance","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":"","Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"07/01/2025","Permit_Date_Expiration":"","Permit_Date_Finalized":"","Permit_Date_Received":"07/01/2025","EST_Crew1::Team Name":"LG","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"PM Brendan ","Est_EstSta::accountName":"David Kenyon","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(914) 287-9595","EST_EstCon::c_listDisplay":"Jessica Pereira","isService":"","a_KP":254659,"Permit_description":"No permit required"},"portalData":{},"recordId":"66469","modId":"3294"},{"fieldData":{"c_FullName_LU":"Alicia & Joshua Barber","a_KP_txt":2254322,"Date_StartPlanned":"06/25/2025","AllElements_TotalWasteSquares":13.33,"job_city":"Ashford","c_lapse_currentDate_StartPlanned":"Past 89 days","job_state":"CT","Type_Install":"Roof Replacement","Date_Contracted":"06/18/2025","prodCheckList_Call_1":"06/20/2025","prodCheckList_Call_2":"06/20/2025","prodCheckList_orderMaterialsDATE":"","Staff_PM_LU":"PM Diego","Permit_IPI":"","Notes_Production":"","GrandTotal_Indexed":15683,"salesName_LU":"Greg Coutu","c_paymentsRemainingAmt_Indexed":15683,"isInsuranceJob":"","roofvend_LU":"LT","Notes_Sold":"","Note_Estimate":"","Note_Due":"9/18 - Resent loan doc to sign\r8/20 - Adam is working with cust to sign new loan doc\r6/25 - Hold on SF (Adam increasing $$ adding Siding)","Date_Quoted":"06/18/2025","Date_Sold":"06/18/2025","Date_Closed":"06/25/2025","a_kf_Contacts":175221,"EST_EstCon_COBR::branch_name_short":"Connecticut","sumPaymentsMade":"","EST_Crew1::aa_FK_EMP":"268","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"130","c_FullAddress_Cat":"10 Oakview Dr, Ashford, CT 06278","Type":"Closed","Method_FinalPayment":"Service Finance","Method_FirstPayment":"Service Finance","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":"","Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"06/24/2025","Permit_Date_Expiration":"","Permit_Date_Finalized":"","Permit_Date_Received":"07/22/2025","EST_Crew1::Team Name":"LT","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"PM Diego","Est_EstSta::accountName":"Greg Coutu","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(860) 377-1062","EST_EstCon::c_listDisplay":"Alicia & Joshua Barber","isService":"","a_KP":254322,"Permit_description":""},"portalData":{},"recordId":"66131","modId":"3705"},{"fieldData":{"c_FullName_LU":"Gina & Robert  Silliman","a_KP_txt":4254182,"Date_StartPlanned":"09/16/2025","AllElements_TotalWasteSquares":14.73,"job_city":"Yonkers","c_lapse_currentDate_StartPlanned":"Past 6 days","job_state":"NY","Type_Install":"Roof Replacement","Date_Contracted":"06/19/2025","prodCheckList_Call_1":"06/23/2025","prodCheckList_Call_2":"09/09/2025","prodCheckList_orderMaterialsDATE":"09/11/2025","Staff_PM_LU":"PM Anthony","Permit_IPI":"","Notes_Production":"As of 8/7, the permit app is still under review by the town per Go Permits","GrandTotal_Indexed":18990.26,"salesName_LU":"David Kenyon","c_paymentsRemainingAmt_Indexed":17703.26,"isInsuranceJob":"","roofvend_LU":"Team Luis Nivelo Guamani","Notes_Sold":"","Note_Estimate":"","Note_Due":"","Date_Quoted":"06/19/2025","Date_Sold":"06/19/2025","Date_Closed":"09/17/2025","a_kf_Contacts":175238,"EST_EstCon_COBR::branch_name_short":"Hudson Valley","sumPaymentsMade":1287,"EST_Crew1::aa_FK_EMP":"348","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"343","c_FullAddress_Cat":"25 Keystone Rd, Yonkers, NY 10710","Type":"Closed","Method_FinalPayment":"Service Finance","Method_FirstPayment":"Service Finance","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":"","Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"07/16/2025","Permit_Date_Expiration":"09/05/2026","Permit_Date_Finalized":"","Permit_Date_Received":"09/15/2025","EST_Crew1::Team Name":"Team Luis Nivelo Guamani","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"PM Anthony","Est_EstSta::accountName":"David Kenyon","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(914) 548-6056","EST_EstCon::c_listDisplay":"Gina & Robert  Silliman","isService":"","a_KP":254182,"Permit_description":""},"portalData":{},"recordId":"65992","modId":"3701"},{"fieldData":{"c_FullName_LU":"Logan Gagne ","a_KP_txt":2253510,"Date_StartPlanned":"06/12/2025","AllElements_TotalWasteSquares":24.61,"job_city":"North Franklin","c_lapse_currentDate_StartPlanned":"Past 102 days","job_state":"CT","Type_Install":"Roof Replacement","Date_Contracted":"05/28/2025","prodCheckList_Call_1":"06/03/2025","prodCheckList_Call_2":"06/03/2025","prodCheckList_orderMaterialsDATE":"06/03/2025","Staff_PM_LU":"PM Rene","Permit_IPI":"","Notes_Production":"","GrandTotal_Indexed":31195.11,"salesName_LU":"Peter Raggi","c_paymentsRemainingAmt_Indexed":22286.13,"isInsuranceJob":1,"roofvend_LU":"Rubens","Notes_Sold":"","Note_Estimate":"","Note_Due":"9/18 tt logan no go on insurance emailed Joni\r9/17 t mr ck in banks and his name JL\r9/10 emailed state Farm for copy of what we submitted to ins. JL\r9/8 state farm release bal JL\r9/5 sent paperwork to state farm JL\r9/3 text form logan he is geting me solar info JL\r9/2 l/m to call if he needed help getting info for insurance company JL\r8/26 tt mr again he dsid mail check to us it was made out to us he said.JL\r8/26 tt mr he is dealing with Pete on this insurance etc. said he mailed a checxk fro over 8,000 JL\r8/25 l/m to see if he got my email final due JL\r8/21 l/m emailing final invoice ? final pay pd can send link JL\r8/20 LVM for cust & em Pete","Date_Quoted":"05/28/2025","Date_Sold":"05/28/2025","Date_Closed":"06/12/2025","a_kf_Contacts":174617,"EST_EstCon_COBR::branch_name_short":"Connecticut","sumPaymentsMade":8908.98,"EST_Crew1::aa_FK_EMP":"267","EST_Crew2::aa_FK_EMP":"159","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"159","c_FullAddress_Cat":"129 Pond Rd, North Franklin, CT 06254","Type":"Closed","Method_FinalPayment":"Check","Method_FirstPayment":"Check","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":"","Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"06/02/2025","Permit_Date_Expiration":"","Permit_Date_Finalized":"","Permit_Date_Received":"06/18/2025","EST_Crew1::Team Name":"Rubens","EST_Crew2::Team Name":"Rene","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"PM Rene","Est_EstSta::accountName":"Peter Raggi","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(860) 938-8839","EST_EstCon::c_listDisplay":"Logan Gagne ","isService":"","a_KP":253510,"Permit_description":""},"portalData":{},"recordId":"65320","modId":"4637"},{"fieldData":{"c_FullName_LU":"Klaus Larsen","a_KP_txt":2253480,"Date_StartPlanned":"06/16/2025","AllElements_TotalWasteSquares":46.28,"job_city":"Norwich","c_lapse_currentDate_StartPlanned":"Past 98 days","job_state":"CT","Type_Install":"Roof Replacement","Date_Contracted":"06/18/2025","prodCheckList_Call_1":"","prodCheckList_Call_2":"","prodCheckList_orderMaterialsDATE":"","Staff_PM_LU":"PM Diego","Permit_IPI":"","Notes_Production":"","GrandTotal_Indexed":25039.44,"salesName_LU":"Peter Raggi","c_paymentsRemainingAmt_Indexed":25039.44,"isInsuranceJob":"","roofvend_LU":"LT","Notes_Sold":"","Note_Estimate":"","Note_Due":"9/17 - Jim will recode this\r8/20 - Pete how to code??","Date_Quoted":"06/18/2025","Date_Sold":"06/18/2025","Date_Closed":"06/16/2025","a_kf_Contacts":156724,"EST_EstCon_COBR::branch_name_short":"Connecticut","sumPaymentsMade":"","EST_Crew1::aa_FK_EMP":"268","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"130","c_FullAddress_Cat":"3 Deepwood Drive, Norwich, CT 06360","Type":"Closed","Method_FinalPayment":"Check","Method_FirstPayment":"Check","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":"","Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"06/20/2025","Permit_Date_Expiration":"","Permit_Date_Finalized":"","Permit_Date_Received":"07/22/2025","EST_Crew1::Team Name":"LT","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"PM Diego","Est_EstSta::accountName":"Peter Raggi","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(860) 250-5159","EST_EstCon::c_listDisplay":"Klaus Larsen","isService":"","a_KP":253480,"Permit_description":""},"portalData":{},"recordId":"65290","modId":"3675"},{"fieldData":{"c_FullName_LU":"Joseph Vasquez","a_KP_txt":2253474,"Date_StartPlanned":"06/10/2025","AllElements_TotalWasteSquares":0,"job_city":"Rocky Hill","c_lapse_currentDate_StartPlanned":"Past 104 days","job_state":"CT","Type_Install":"Roof Repair","Date_Contracted":"05/27/2025","prodCheckList_Call_1":"05/27/2025","prodCheckList_Call_2":"05/27/2025","prodCheckList_orderMaterialsDATE":"","Staff_PM_LU":"PM Joshua","Permit_IPI":"","Notes_Production":"6/26 - Josh sent quote to customer\rset for 6/10 with Josh","GrandTotal_Indexed":504,"salesName_LU":"Patrick Gelderman","c_paymentsRemainingAmt_Indexed":504,"isInsuranceJob":"","roofvend_LU":"Josh M","Notes_Sold":"","Note_Estimate":"","Note_Due":"9/19 tt Mr we did not do the work this is a estimate only\r9/17 l/m bal due JL","Date_Quoted":"","Date_Sold":"","Date_Closed":"06/26/2025","a_kf_Contacts":154115,"EST_EstCon_COBR::branch_name_short":"Connecticut","sumPaymentsMade":"","EST_Crew1::aa_FK_EMP":"250","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"250","c_FullAddress_Cat":"139 Bailey Rd, Rocky Hill, CT 06067","Type":"Closed","Method_FinalPayment":"","Method_FirstPayment":"","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":1,"Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"","Permit_Date_Expiration":"","Permit_Date_Finalized":"","Permit_Date_Received":"","EST_Crew1::Team Name":"Josh M","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"PM Joshua","Est_EstSta::accountName":"Patrick Gelderman","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(860) 878-2230","EST_EstCon::c_listDisplay":"Joseph Vasquez","isService":1,"a_KP":253474,"Permit_description":""},"portalData":{},"recordId":"65284","modId":"4413"},{"fieldData":{"c_FullName_LU":"Stefanie Day","a_KP_txt":"0253426","Date_StartPlanned":"05/30/2025","AllElements_TotalWasteSquares":1.08,"job_city":"Grove City","c_lapse_currentDate_StartPlanned":"Past 115 days","job_state":"OH","Type_Install":"Roof Repair","Date_Contracted":"05/26/2025","prodCheckList_Call_1":"05/27/2025","prodCheckList_Call_2":"05/27/2025","prodCheckList_orderMaterialsDATE":"05/27/2025","Staff_PM_LU":"PM Michael(OH)","Permit_IPI":"","Notes_Production":"5/30 L/M JL\rS 5/30","GrandTotal_Indexed":2521.37,"salesName_LU":"Eric Felver","c_paymentsRemainingAmt_Indexed":2521.37,"isInsuranceJob":"","roofvend_LU":"OH-JCRZ ","Notes_Sold":"","Note_Estimate":"","Note_Due":"DO NOT RQST SF until Gutter Complete\rService Finance","Date_Quoted":"05/23/2025","Date_Sold":"05/26/2025","Date_Closed":"05/30/2025","a_kf_Contacts":174399,"EST_EstCon_COBR::branch_name_short":"Columbus","sumPaymentsMade":"","EST_Crew1::aa_FK_EMP":"336","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"284","c_FullAddress_Cat":"3404 Third Ave, Grove City, OH 43123","Type":"Closed","Method_FinalPayment":"Service Finance","Method_FirstPayment":"Service Finance","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":1,"Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"","Permit_Date_Expiration":"","Permit_Date_Finalized":"","Permit_Date_Received":"","EST_Crew1::Team Name":"OH-JCRZ ","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"PM Michael(OH)","Est_EstSta::accountName":"Eric Felver","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(614) 783-6473","EST_EstCon::c_listDisplay":"Stefanie Day","isService":"","a_KP":253426,"Permit_description":""},"portalData":{},"recordId":"65236","modId":"4456"},{"fieldData":{"c_FullName_LU":"Anna & Steve Roush","a_KP_txt":"0253272","Date_StartPlanned":"06/13/2025","AllElements_TotalWasteSquares":24.63,"job_city":"Delaware","c_lapse_currentDate_StartPlanned":"Past 101 days","job_state":"OH","Type_Install":"Roof Replacement","Date_Contracted":"06/04/2025","prodCheckList_Call_1":"06/09/2025","prodCheckList_Call_2":"06/09/2025","prodCheckList_orderMaterialsDATE":"06/09/2025","Staff_PM_LU":"PM Michael(OH)","Permit_IPI":"","Notes_Production":"S 6/13","GrandTotal_Indexed":16164.94,"salesName_LU":"Alex Kelly","c_paymentsRemainingAmt_Indexed":11603.46,"isInsuranceJob":1,"roofvend_LU":"OH-JCRZ ","Notes_Sold":"","Note_Estimate":"","Note_Due":"9/18L/MRousch emailed ins JL\r8/20 - rqsted update from JB\r8/5 turned over to Brennan\r8/4 per Mrs Alex to call husband ins was to have covered it all but maybe the wood JL\r8/4 call state farm l/m JL\r8/4 emailed ins JL\r7/15 Alex talking to state farm JL\r7/14 per notes state farm called needs to talk to Alex to call them JL\r6/30 - Alex working with insurance","Date_Quoted":"06/04/2025","Date_Sold":"06/04/2025","Date_Closed":"06/13/2025","a_kf_Contacts":174413,"EST_EstCon_COBR::branch_name_short":"Columbus","sumPaymentsMade":4561.48,"EST_Crew1::aa_FK_EMP":"336","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"284","c_FullAddress_Cat":"25 Orchard Heights, Delaware, OH 43015","Type":"Closed","Method_FinalPayment":"—","Method_FirstPayment":"Credit Card","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":"","Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"06/12/2025","Permit_Date_Expiration":"","Permit_Date_Finalized":"","Permit_Date_Received":"06/26/2025","EST_Crew1::Team Name":"OH-JCRZ ","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"PM Michael(OH)","Est_EstSta::accountName":"Alex Kelly","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(740) 972-1456","EST_EstCon::c_listDisplay":"Anna & Steve Roush","isService":"","a_KP":253272,"Permit_description":"applied online"},"portalData":{},"recordId":"65082","modId":"4295"},{"fieldData":{"c_FullName_LU":"Jason Lewis","a_KP_txt":2253001,"Date_StartPlanned":"06/25/2025","AllElements_TotalWasteSquares":0,"job_city":"East Lyme","c_lapse_currentDate_StartPlanned":"Past 89 days","job_state":"CT","Type_Install":"Gutter Shutter","Date_Contracted":"06/09/2025","prodCheckList_Call_1":"06/11/2025","prodCheckList_Call_2":"06/17/2025","prodCheckList_orderMaterialsDATE":"06/11/2025","Staff_PM_LU":"Ben Team","Permit_IPI":"","Notes_Production":"6/27 - Hunter to revisit with Adam\rResched for 6/18 WHITE w/Hunter & crew","GrandTotal_Indexed":9616.34,"salesName_LU":"James Rathel","c_paymentsRemainingAmt_Indexed":6641.44,"isInsuranceJob":"","roofvend_LU":"Hunter","Notes_Sold":"","Note_Estimate":"","Note_Due":"8/20 - F/U Ben - Credit??\r6/30 - Need to look at credit for issues","Date_Quoted":"06/08/2025","Date_Sold":"06/09/2025","Date_Closed":"06/18/2025","a_kf_Contacts":174079,"EST_EstCon_COBR::branch_name_short":"Connecticut","sumPaymentsMade":2974.9,"EST_Crew1::aa_FK_EMP":"175","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"85","c_FullAddress_Cat":"8 Aberdeen Ct, East Lyme, CT 06333","Type":"Closed","Method_FinalPayment":"Check","Method_FirstPayment":"Credit Card","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":1,"Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"","Permit_Date_Expiration":"","Permit_Date_Finalized":"","Permit_Date_Received":"","EST_Crew1::Team Name":"Hunter","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"Ben Team","Est_EstSta::accountName":"James Rathel","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(860) 919-1071","EST_EstCon::c_listDisplay":"Jason Lewis","isService":"","a_KP":253001,"Permit_description":""},"portalData":{},"recordId":"64811","modId":"4299"},{"fieldData":{"c_FullName_LU":"Kathy Parker","a_KP_txt":2252992,"Date_StartPlanned":"07/14/2025","AllElements_TotalWasteSquares":0,"job_city":"East Haddam","c_lapse_currentDate_StartPlanned":"Past 70 days","job_state":"CT","Type_Install":"Windows","Date_Contracted":"05/17/2025","prodCheckList_Call_1":"05/23/2025","prodCheckList_Call_2":"07/09/2025","prodCheckList_orderMaterialsDATE":"","Staff_PM_LU":"S Pete","Permit_IPI":"","Notes_Production":"Added 7/18 w/Josh, Nick and William\rSet for 7/14-7/17 w josh and nick\rResched for 6/3 w/Josh","GrandTotal_Indexed":26601.67,"salesName_LU":"Adam Brickett","c_paymentsRemainingAmt_Indexed":18621.17,"isInsuranceJob":"","roofvend_LU":"Josh M","Notes_Sold":"","Note_Estimate":"","Note_Due":"9/18 - Spoke to daughter & sent payment link\r8/20 - EM Adam B to get check","Date_Quoted":"05/13/2025","Date_Sold":"05/13/2025","Date_Closed":"07/18/2025","a_kf_Contacts":174212,"EST_EstCon_COBR::branch_name_short":"Connecticut","sumPaymentsMade":7980.5,"EST_Crew1::aa_FK_EMP":"250","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"78","c_FullAddress_Cat":"10 Ridge Rd, East Haddam, CT 06423","Type":"Closed","Method_FinalPayment":"Check","Method_FirstPayment":"Check","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":"","Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"05/28/2025","Permit_Date_Expiration":"12/12/2025","Permit_Date_Finalized":"","Permit_Date_Received":"06/20/2025","EST_Crew1::Team Name":"Josh M","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"S Pete","Est_EstSta::accountName":"Adam Brickett","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(860) 807-5672","EST_EstCon::c_listDisplay":"Kathy Parker","isService":"","a_KP":252992,"Permit_description":""},"portalData":{},"recordId":"64802","modId":"5047"},{"fieldData":{"c_FullName_LU":"Ariel Aviles","a_KP_txt":2252948,"Date_StartPlanned":"09/20/2025","AllElements_TotalWasteSquares":0,"job_city":"Willimantic","c_lapse_currentDate_StartPlanned":"Past 2 days","job_state":"CT","Type_Install":"Gutter Replacement","Date_Contracted":"06/06/2025","prodCheckList_Call_1":"06/09/2025","prodCheckList_Call_2":"06/09/2025","prodCheckList_orderMaterialsDATE":"06/13/2025","Staff_PM_LU":"Aidan - Gutters","Permit_IPI":"","Notes_Production":"Removed install date for the gutters - needs to be rescheduled after the roof and siding are sched.\rResched to 8/27 due to roof not being done yet.\rResched to 8/22 - windows have not arrived \rset for 8/8 Royal Brown with Hunter","GrandTotal_Indexed":3842.01,"salesName_LU":"Greg Coutu","c_paymentsRemainingAmt_Indexed":3842.01,"isInsuranceJob":"","roofvend_LU":"Kevin Baldwin","Notes_Sold":"hold for color decision","Note_Estimate":"","Note_Due":"","Date_Quoted":"05/12/2025","Date_Sold":"05/18/2025","Date_Closed":"09/20/2025","a_kf_Contacts":172438,"EST_EstCon_COBR::branch_name_short":"Connecticut","sumPaymentsMade":"","EST_Crew1::aa_FK_EMP":"327","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"243","c_FullAddress_Cat":"237r Summit St, Willimantic, CT 06226","Type":"Closed","Method_FinalPayment":"","Method_FirstPayment":"Service Finance","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":1,"Permit_Order":"","prodCheckList_Redflag":1,"Permit_Date_Applied":"","Permit_Date_Expiration":"","Permit_Date_Finalized":"","Permit_Date_Received":"","EST_Crew1::Team Name":"Kevin Baldwin","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"Aidan - Gutters","Est_EstSta::accountName":"Greg Coutu","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(860) 617-5741","EST_EstCon::c_listDisplay":"Ariel Aviles","isService":"","a_KP":252948,"Permit_description":""},"portalData":{},"recordId":"64758","modId":"6385"},{"fieldData":{"c_FullName_LU":"Ariel Aviles","a_KP_txt":2252803,"Date_StartPlanned":"08/27/2025","AllElements_TotalWasteSquares":12.62,"job_city":"Willimantic","c_lapse_currentDate_StartPlanned":"Past 26 days","job_state":"CT","Type_Install":"Roof Replacement","Date_Contracted":"05/18/2025","prodCheckList_Call_1":"05/19/2025","prodCheckList_Call_2":"08/20/2025","prodCheckList_orderMaterialsDATE":"","Staff_PM_LU":"PM Diego","Permit_IPI":"","Notes_Production":"8/20 - moved Roof to Diego - will install 8/27\rWaiting for the windows, doors and siding contract to all come through so we can do this job within three weeks of each other. Spoke with Pete and Ben about this.","GrandTotal_Indexed":16928.72,"salesName_LU":"Greg Coutu","c_paymentsRemainingAmt_Indexed":16928.72,"isInsuranceJob":"","roofvend_LU":"LT","Notes_Sold":"","Note_Estimate":"","Note_Due":"9/10 - SF -Multi job waiting","Date_Quoted":"05/12/2025","Date_Sold":"05/18/2025","Date_Closed":"08/27/2025","a_kf_Contacts":172438,"EST_EstCon_COBR::branch_name_short":"Connecticut","sumPaymentsMade":"","EST_Crew1::aa_FK_EMP":"268","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"130","c_FullAddress_Cat":"237r Summit St, Willimantic, CT 06226","Type":"Closed","Method_FinalPayment":"","Method_FirstPayment":"Service Finance","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":"","Permit_Order":"","prodCheckList_Redflag":1,"Permit_Date_Applied":"05/19/2025","Permit_Date_Expiration":"12/03/2025","Permit_Date_Finalized":"","Permit_Date_Received":"06/04/2025","EST_Crew1::Team Name":"LT","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"PM Diego","Est_EstSta::accountName":"Greg Coutu","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(860) 617-5741","EST_EstCon::c_listDisplay":"Ariel Aviles","isService":"","a_KP":252803,"Permit_description":""},"portalData":{},"recordId":"64613","modId":"4897"},{"fieldData":{"c_FullName_LU":"St George Greek Orthodox Cathedral","a_KP_txt":2252717,"Date_StartPlanned":"07/21/2025","AllElements_TotalWasteSquares":0,"job_city":"Hartford","c_lapse_currentDate_StartPlanned":"Past 63 days","job_state":"CT","Type_Install":"Roof Replacement","Date_Contracted":"06/10/2025","prodCheckList_Call_1":"06/24/2025","prodCheckList_Call_2":"07/21/2025","prodCheckList_orderMaterialsDATE":"07/10/2025","Staff_PM_LU":"PM Kyle","Permit_IPI":"","Notes_Production":"Set for 7/21-23, Kyle and his crew","GrandTotal_Indexed":150000,"salesName_LU":"Charlotte Farmer","c_paymentsRemainingAmt_Indexed":105000,"isInsuranceJob":"","roofvend_LU":"Cristo Construction Inc","Notes_Sold":"waiting on d payment","Note_Estimate":"","Note_Due":"8/20 - LVM for Sean final payment","Date_Quoted":"05/06/2025","Date_Sold":"05/29/2025","Date_Closed":"07/26/2025","a_kf_Contacts":155969,"EST_EstCon_COBR::branch_name_short":"Connecticut","sumPaymentsMade":45000,"EST_Crew1::aa_FK_EMP":"345","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"264","c_FullAddress_Cat":"433 Fairfield Ave, Hartford, CT 06114","Type":"Closed","Method_FinalPayment":"","Method_FirstPayment":"","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":"","Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"06/02/2025","Permit_Date_Expiration":"12/29/2025","Permit_Date_Finalized":"","Permit_Date_Received":"07/10/2025","EST_Crew1::Team Name":"Cristo Construction Inc","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"PM Kyle","Est_EstSta::accountName":"Charlotte Farmer","Est_EstSta_2::accountName":"Kyle Houston","EST_EstCon::Phone1_c":"(860) 357-8724","EST_EstCon::c_listDisplay":"St George Greek Orthodox Cathedral","isService":"","a_KP":252717,"Permit_description":""},"portalData":{},"recordId":"64527","modId":"4551"},{"fieldData":{"c_FullName_LU":"St John's Roman Catholic Church","a_KP_txt":2252562,"Date_StartPlanned":"08/19/2025","AllElements_TotalWasteSquares":0,"job_city":"Uncasville","c_lapse_currentDate_StartPlanned":"Past 34 days","job_state":"CT","Type_Install":"Roof Repair","Date_Contracted":"05/29/2025","prodCheckList_Call_1":"06/24/2025","prodCheckList_Call_2":"08/05/2025","prodCheckList_orderMaterialsDATE":"","Staff_PM_LU":"PM Kyle","Permit_IPI":"","Notes_Production":"8/26 - Sm amt of work remaining to be done","GrandTotal_Indexed":73662.55,"salesName_LU":"Kyle Houston","c_paymentsRemainingAmt_Indexed":15000,"isInsuranceJob":"","roofvend_LU":"Cristo Construction Inc","Notes_Sold":"need payment, or pic of check","Note_Estimate":"","Note_Due":"9/17 l/m bal due JL","Date_Quoted":"05/20/2025","Date_Sold":"05/27/2025","Date_Closed":"08/27/2025","a_kf_Contacts":173383,"EST_EstCon_COBR::branch_name_short":"Connecticut","sumPaymentsMade":58662.55,"EST_Crew1::aa_FK_EMP":"345","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"264","c_FullAddress_Cat":"22 Maple Ave, Uncasville, CT 06382","Type":"Closed","Method_FinalPayment":"","Method_FirstPayment":"","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":"","Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"06/09/2025","Permit_Date_Expiration":"12/23/2025","Permit_Date_Finalized":"","Permit_Date_Received":"07/10/2025","EST_Crew1::Team Name":"Cristo Construction Inc","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"PM Kyle","Est_EstSta::accountName":"Kyle Houston","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(860) 705-2780","EST_EstCon::c_listDisplay":"St John's Roman Catholic Church","isService":"","a_KP":252562,"Permit_description":"PERMIT UPLOADED"},"portalData":{},"recordId":"64372","modId":"4635"},{"fieldData":{"c_FullName_LU":"Yonaly  Tavarez","a_KP_txt":5252356,"Date_StartPlanned":"06/02/2025","AllElements_TotalWasteSquares":0,"job_city":"Gardner","c_lapse_currentDate_StartPlanned":"Past 112 days","job_state":"MA","Type_Install":"Siding","Date_Contracted":"04/29/2025","prodCheckList_Call_1":"05/07/2025","prodCheckList_Call_2":"05/27/2025","prodCheckList_orderMaterialsDATE":"05/27/2025","Staff_PM_LU":"PM Rene","Permit_IPI":"","Notes_Production":"Waiting on the siding material","GrandTotal_Indexed":45484.33,"salesName_LU":"Kyle Houston","c_paymentsRemainingAmt_Indexed":500,"isInsuranceJob":"","roofvend_LU":"Jen'z ","Notes_Sold":"","Note_Estimate":"","Note_Due":"9/17 tt ms sending pictures of problem area JL\r9/17 l/m bal due 500 JL\r8/20 - Sent em to Ben on CCA balance\rSvc Fnc funds requested 6/17 PAID","Date_Quoted":"04/26/2025","Date_Sold":"04/29/2025","Date_Closed":"06/14/2025","a_kf_Contacts":173525,"EST_EstCon_COBR::branch_name_short":"Boston","sumPaymentsMade":44984.33,"EST_Crew1::aa_FK_EMP":"271","EST_Crew2::aa_FK_EMP":"159","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"159","c_FullAddress_Cat":"76 Ash St, Gardner, MA 01440","Type":"Closed","Method_FinalPayment":"","Method_FirstPayment":"","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":"","Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"05/05/2025","Permit_Date_Expiration":"11/30/2025","Permit_Date_Finalized":"","Permit_Date_Received":"06/03/2025","EST_Crew1::Team Name":"Jen'z ","EST_Crew2::Team Name":"Rene","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"PM Rene","Est_EstSta::accountName":"Kyle Houston","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(978) 849-4315","EST_EstCon::c_listDisplay":"Yonaly  Tavarez","isService":"","a_KP":252356,"Permit_description":"permit obtained"},"portalData":{},"recordId":"64166","modId":"5569"},{"fieldData":{"c_FullName_LU":"William Christensen","a_KP_txt":"0251250","Date_StartPlanned":"04/07/2025","AllElements_TotalWasteSquares":18.32,"job_city":"Columbus","c_lapse_currentDate_StartPlanned":"Past 168 days","job_state":"OH","Type_Install":"Roof Replacement","Date_Contracted":"04/01/2025","prodCheckList_Call_1":"04/02/2025","prodCheckList_Call_2":"04/02/2025","prodCheckList_orderMaterialsDATE":"04/03/2025","Staff_PM_LU":"PM Michael(OH)","Permit_IPI":"","Notes_Production":"7/23 l/m to call us for final JL","GrandTotal_Indexed":13518.37,"salesName_LU":"Alex Kelly","c_paymentsRemainingAmt_Indexed":527.86,"isInsuranceJob":1,"roofvend_LU":"OH-JCRZ ","Notes_Sold":"","Note_Estimate":"","Note_Due":"9/17 pd 200 JL payment next wk\r9/17 l/m JL\r9/12 tt mr payment 9/17 JL\r9/8 l/m payment schedule JL\r8/27 pd 300 need to cut balance in half for 2 more payments will call next week with schedule JL\r8/20 tt mr 300 wed 27th\r8/11 tt mr will pay 500 on the 20th JL\r8/11 l/m paymentt\r8/6 tt mr pay delayed till fri\r8/6 L/M FOR PAYMENT JL\r7/24 tt mr 500 on the 6th balance on the 13 JL\r7/24 l/m nee final JL\r7/23 l/m need payment JL\r7/16 tt mr only has 400 call 23 for next pay JL\r7/11 tt mr 1/2 on 16th bal on 23rd JL\r7/10 l/m emailed for info on balance which is due JL\r5/30 tt Joni payments approved 1/2 wed JL\r5/30 tt mr wants to pay 1/2 wed ?? texted Joni for approval JL\r5/27...texted Alex for update...sb\r5/21 per notes bal to be paid 5/23 per notes JL\r5/13 tt alex picking up thursday\r5/12 per notes bal pick up friday JL\r4/29 Alex working Insurance JL","Date_Quoted":"03/28/2025","Date_Sold":"04/01/2025","Date_Closed":"04/07/2025","a_kf_Contacts":171990,"EST_EstCon_COBR::branch_name_short":"Columbus","sumPaymentsMade":12990.51,"EST_Crew1::aa_FK_EMP":"336","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"284","c_FullAddress_Cat":"625 Oak Gale Ln, Columbus, OH 43228","Type":"Closed","Method_FinalPayment":"Credit Card","Method_FirstPayment":"Credit Card","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":"","Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"04/01/2025","Permit_Date_Expiration":"04/01/2026","Permit_Date_Finalized":"","Permit_Date_Received":"04/01/2025","EST_Crew1::Team Name":"OH-JCRZ ","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"PM Michael(OH)","Est_EstSta::accountName":"Alex Kelly","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(216) 400-1800","EST_EstCon::c_listDisplay":"William Christensen","isService":"","a_KP":251250,"Permit_description":""},"portalData":{},"recordId":"63060","modId":"6536"},{"fieldData":{"c_FullName_LU":"Kim Benevides","a_KP_txt":2251059,"Date_StartPlanned":"04/14/2025","AllElements_TotalWasteSquares":0,"job_city":"Manchester","c_lapse_currentDate_StartPlanned":"Past 161 days","job_state":"CT","Type_Install":"Roof Replacement","Date_Contracted":"03/21/2025","prodCheckList_Call_1":"03/21/2025","prodCheckList_Call_2":"","prodCheckList_orderMaterialsDATE":"","Staff_PM_LU":"S Pete","Permit_IPI":"","Notes_Production":"set 4/7","GrandTotal_Indexed":3017.69,"salesName_LU":"Benjamin Flynn","c_paymentsRemainingAmt_Indexed":1942.69,"isInsuranceJob":"","roofvend_LU":"JohnR","Notes_Sold":"","Note_Estimate":"","Note_Due":"9/19 l/m bal due\r9/17 l/m payment for bal JL\rWaiting on personal loan","Date_Quoted":"03/18/2025","Date_Sold":"03/19/2025","Date_Closed":"04/29/2025","a_kf_Contacts":158076,"EST_EstCon_COBR::branch_name_short":"Connecticut","sumPaymentsMade":1075,"EST_Crew1::aa_FK_EMP":"169","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"78","c_FullAddress_Cat":"547 Birch Mountain Rd, Manchester, CT 06040","Type":"Closed","Method_FinalPayment":"","Method_FirstPayment":"","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":1,"Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"","Permit_Date_Expiration":"","Permit_Date_Finalized":"","Permit_Date_Received":"","EST_Crew1::Team Name":"JohnR","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"S Pete","Est_EstSta::accountName":"Benjamin Flynn","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(860) 817-0204","EST_EstCon::c_listDisplay":"Kim Benevides","isService":"","a_KP":251059,"Permit_description":""},"portalData":{},"recordId":"62869","modId":"6619"},{"fieldData":{"c_FullName_LU":"Kim Benevides","a_KP_txt":2250781,"Date_StartPlanned":"04/24/2025","AllElements_TotalWasteSquares":0,"job_city":"Manchester","c_lapse_currentDate_StartPlanned":"Past 151 days","job_state":"CT","Type_Install":"Siding","Date_Contracted":"03/21/2025","prodCheckList_Call_1":"03/21/2025","prodCheckList_Call_2":"04/04/2025","prodCheckList_orderMaterialsDATE":"03/21/2025","Staff_PM_LU":"S Pete","Permit_IPI":"","Notes_Production":"","GrandTotal_Indexed":4844.3,"salesName_LU":"Benjamin Flynn","c_paymentsRemainingAmt_Indexed":3569.3,"isInsuranceJob":"","roofvend_LU":"Hunter","Notes_Sold":"","Note_Estimate":"","Note_Due":"9/19 l/m bal due\rwaiting on personal loan","Date_Quoted":"03/18/2025","Date_Sold":"03/19/2025","Date_Closed":"05/16/2025","a_kf_Contacts":158076,"EST_EstCon_COBR::branch_name_short":"Connecticut","sumPaymentsMade":1275,"EST_Crew1::aa_FK_EMP":"175","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"78","c_FullAddress_Cat":"547 Birch Mountain Rd, Manchester, CT 06040","Type":"Closed","Method_FinalPayment":"","Method_FirstPayment":"","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":1,"Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"","Permit_Date_Expiration":"","Permit_Date_Finalized":"","Permit_Date_Received":"","EST_Crew1::Team Name":"Hunter","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"S Pete","Est_EstSta::accountName":"Benjamin Flynn","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(860) 817-0204","EST_EstCon::c_listDisplay":"Kim Benevides","isService":"","a_KP":250781,"Permit_description":""},"portalData":{},"recordId":"62591","modId":"6639"},{"fieldData":{"c_FullName_LU":"Karen  Frazier","a_KP_txt":"0244646","Date_StartPlanned":"10/20/2022","AllElements_TotalWasteSquares":14.1,"job_city":"Columbus","c_lapse_currentDate_StartPlanned":"Past 1068 days","job_state":"OH","Type_Install":"Roof Replacement","Date_Contracted":"10/20/2022","prodCheckList_Call_1":"10/13/2022","prodCheckList_Call_2":"10/13/2022","prodCheckList_orderMaterialsDATE":"","Staff_PM_LU":"PM Michael","Permit_IPI":"","Notes_Production":"Waiting on insurance to cover re-decking","GrandTotal_Indexed":9886.83,"salesName_LU":"Klaus Roofing  Of Ohio","c_paymentsRemainingAmt_Indexed":9461.83,"isInsuranceJob":"","roofvend_LU":"Gomez Construction LLC","Notes_Sold":"","Note_Estimate":"","Note_Due":"9/5 has leak sent to Joni JL\r9/3 l/m JL\r8/20 payments month end usually JL\r8/4 emailed client CT address for payments from now on JL\r7/16 150 received 7/15 JL\r6/23 msg from ms next payment July 3 JL\r5/13 check sent to corp JL\r4/28 Ms stop pay will reissue to new address\r4/24 emailed steve did he get check for 150 JL\r4/15 tt ms ck mailed last tuesday notified steve JL 4/14 ms mailed check before she read email about new address may be delayed\r4/11 emailed with ne address on citygate\r4/8 email from ms payment friday\r4/7 emailed ms reminder payment due\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r3/13 tt Ms confirmed balance she will still mail payments to steve\r3/12 sent updated screen shot of amount due\r3/4 steve to follow up\r12/18 ms requested invoice to be resent resent in open format and called and l/m JL 12/18 emailed Ms new email address new invoice showing balance due and office address for mailing check JL 12/3 next payment due 12/15, J.L. 12/2 sent pay link 50.11/20 tt ms she will let me know if she can come up with 500 j.L. 10/14 next payment Nov.","Date_Quoted":"10/10/2022","Date_Sold":"10/10/2022","Date_Closed":"01/26/2023","a_kf_Contacts":165463,"EST_EstCon_COBR::branch_name_short":"Columbus","sumPaymentsMade":425,"EST_Crew1::aa_FK_EMP":"","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"","c_FullAddress_Cat":"881 Miller Ave, Columbus, OH 43206","Type":"Closed","Method_FinalPayment":"","Method_FirstPayment":"Other","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":"","Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"","Permit_Date_Expiration":"","Permit_Date_Finalized":"","Permit_Date_Received":"","EST_Crew1::Team Name":"","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"","Est_EstSta::accountName":"Klaus Roofing  Of Ohio","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(614) 596-7238","EST_EstCon::c_listDisplay":"Karen  Frazier","isService":"","a_KP":244646,"Permit_description":""},"portalData":{},"recordId":"56494","modId":"96"},{"fieldData":{"c_FullName_LU":"Dominique & John Barbella","a_KP_txt":4243264,"Date_StartPlanned":"11/14/2024","AllElements_TotalWasteSquares":0,"job_city":"Hopewell Junction","c_lapse_currentDate_StartPlanned":"Past 312 days","job_state":"NY","Type_Install":"RainDrop","Date_Contracted":"10/18/2024","prodCheckList_Call_1":"10/28/2024","prodCheckList_Call_2":"10/28/2024","prodCheckList_orderMaterialsDATE":"10/20/2024","Staff_PM_LU":"Ben Team","Permit_IPI":"","Notes_Production":"set 11/6\rRainDrop and GutterBrite, lvm for 11/5, will call back.","GrandTotal_Indexed":5657.36,"salesName_LU":"David Kenyon","c_paymentsRemainingAmt_Indexed":3960.15,"isInsuranceJob":"","roofvend_LU":"Hunter","Notes_Sold":"","Note_Estimate":"","Note_Due":"11/18 - (Hunter service 11/19) waiting on payment to address driveway concern & pics of job","Date_Quoted":"10/16/2024","Date_Sold":"10/16/2024","Date_Closed":"11/15/2024","a_kf_Contacts":156787,"EST_EstCon_COBR::branch_name_short":"Hudson Valley","sumPaymentsMade":1697.21,"EST_Crew1::aa_FK_EMP":"175","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"85","c_FullAddress_Cat":"21 Appalachian East, Hopewell Junction, NY 12533","Type":"Closed","Method_FinalPayment":"Credit Card","Method_FirstPayment":"Credit Card","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":1,"Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"","Permit_Date_Expiration":"","Permit_Date_Finalized":"","Permit_Date_Received":"","EST_Crew1::Team Name":"Hunter","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"Ben Team","Est_EstSta::accountName":"David Kenyon","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(845) 896-2802","EST_EstCon::c_listDisplay":"Dominique & John Barbella","isService":"","a_KP":243264,"Permit_description":""},"portalData":{},"recordId":"55105","modId":"9587"}]},"messages":[{"code":"0","message":"OK"}]} ;   
+     // Convert response data to jobs format
+    const jobs = responseData.response.data.map((item) => {
+      const f = item.fieldData;
+      return {
+        job_id: f.a_KP_txt?.toString() || "",
+        type: f.Type_Install || "",
+        customer_name: f.c_FullName_LU || "",
+        city: f.job_city || "",
+        state: f.job_state || "",
+        closed_date: f.Date_Closed || "",
+        permit_called_status: f.prodCheckList_Call_1 ? "completed" : "empty",
+        schedule_called_status: f.prodCheckList_Call_2
+          ? "completed"
+          : "empty",
+        pm_called_status: f.prodCheckList_orderMaterialsDATE
+          ? "completed"
+          : "empty",
+        final_call_status: "empty", // Not in response data
+        job_flag_status: "empty", // Not in response data
+        total_value: f.GrandTotal_Indexed || 0,
+        payment_received: f.sumPaymentsMade || 0,
+        payment_remaining: f.c_paymentsRemainingAmt_Indexed || 0,
+        method_final_payment: f.Method_FinalPayment || "",
+        sq_footage: f.AllElements_TotalWasteSquares || 0,
+        sales_rep: f.salesName_LU || "",
+        note: f.Note_Due || "",
+        job_status: "backlogs",
+        region: f["EST_EstCon_COBR::branch_name_short"] || "None",
+        date_created: f.Date_Contracted || "",
+        last_modified_date: f.Date_Contracted || "",
+        category: f.Type_Install || "Other",
+        a_kf_Contacts: f.a_kf_Contacts || 0,
+        c_FullAddress_Cat: f.c_FullAddress_Cat || "",
+        latitude: f.latitude || f.lat || null,
+        longitude: f.longitude || f.lon || f.lng || null,
+      };
+    });
+    let searchTerm = "";
+    let selectedLocations = [];
+    let expandedGroups = {};
+    let editingNoteJobId = null;
+    let currentGroupBy = "category"; // Default grouping by category
+
+    const regions = ["NY", "CT", "RI", "MA", "None"];
+    const locationList = ["All", ...regions];
+    function getLocation(job) {
+      return job.state || "None";
+    }
+
+
+    function filterData() {
+      return jobs.filter((job) => {
+        const loc = getLocation(job);
+        if (selectedLocations.length > 0 && !selectedLocations.includes(loc))
+          return false;
+
+        if (searchTerm) {
+          const text = [
+            job.job_id,
+            job.type,
+            job.customer_name,
+            job.city,
+            job.state,
+            job.sales_rep,
+            job.note,
+            job.method_final_payment,
+          ]
+            .join(" ")
+            .toLowerCase();
+          if (!text.includes(searchTerm.toLowerCase())) return false;
+        }
+        return true;
+      });
+    }
+    function renderLocationFilters() {
+      const container = document.getElementById("locationFilters");
+      container.innerHTML = "";
+      locationList.forEach((loc) => {
+        const btn = document.createElement("button");
+        let isActive = false;
+        if (loc === "All") {
+          isActive = selectedLocations.length === 0;
+        } else {
+          isActive = selectedLocations.includes(loc);
+        }
+        btn.className = "location-filter" + (isActive ? " active" : "");
+        btn.textContent = loc;
+        btn.onclick = () => {
+          if (loc === "All") {
+            selectedLocations = [];
+          } else {
+            if (selectedLocations.includes(loc)) {
+              selectedLocations = selectedLocations.filter((l) => l !== loc);
+            } else {
+              selectedLocations.push(loc);
+            }
+          }
+          renderAll();
+        };
+        container.appendChild(btn);
+      });
+    }
+    function renderSummaryInfo() {
+      const filtered = filterData();
+      const foundCount = filtered.length;
+      
+      // Calculate total values
+      const totalValue = filtered.reduce((sum, job) => sum + (job.total_value || 0), 0);
+      const totalPaid = filtered.reduce((sum, job) => sum + (job.payment_received || 0), 0);
+      const totalRemaining = filtered.reduce((sum, job) => sum + (job.payment_remaining || 0), 0);
+      
+      // Calculate additional metrics
+      const paidPercentage = totalValue > 0 ? ((totalPaid / totalValue) * 100).toFixed(1) : 0;
+      const remainingPercentage = totalValue > 0 ? ((totalRemaining / totalValue) * 100).toFixed(1) : 0;
+      
+      // Count jobs by payment status
+      const fullyPaidJobs = filtered.filter(job => (job.payment_remaining || 0) <= 0).length;
+      const partiallyPaidJobs = filtered.filter(job => (job.payment_received || 0) > 0 && (job.payment_remaining || 0) > 0).length;
+      const unpaidJobs = filtered.filter(job => (job.payment_received || 0) <= 0).length;
+      
+      // Calculate average values
+      const avgTotalValue = foundCount > 0 ? totalValue / foundCount : 0;
+      const avgRemaining = foundCount > 0 ? totalRemaining / foundCount : 0;
+      
+      const dates = filtered
+        .map((j) => j.contract_date)
+        .filter(Boolean)
+        .map((d) => new Date(d));
+      let dateRange = "";
+      if (dates.length) {
+        const min = new Date(Math.min(...dates));
+        const max = new Date(Math.max(...dates));
+        const minStr = `${(min.getMonth() + 1)
+          .toString()
+          .padStart(2, "0")}/${min
+            .getDate()
+            .toString()
+            .padStart(2, "0")}/${min.getFullYear()}`;
+        const maxStr = `${(max.getMonth() + 1)
+          .toString()
+          .padStart(2, "0")}/${max
+            .getDate()
+            .toString()
+            .padStart(2, "0")}/${max.getFullYear()}`;
+        dateRange = `${minStr} - ${maxStr}`;
+      }
+      
+      // Enhanced summary with comprehensive financial information
+      const summaryHTML = `
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px;">
+          <div style="text-align: left;">
+            <strong style="font-size: 1.1em; color: #333;">Found ${foundCount} Payment Due Jobs</strong>
+            ${dateRange ? `<br><small style="color: #666;">Date Range: ${dateRange}</small>` : ''}
+            <div style="margin-top: 8px; display: flex; gap: 15px; font-size: 0.9em;">
+              <span style="color: #28a745;"><i class="fas fa-check-circle"></i> ${fullyPaidJobs} Fully Paid</span>
+              <span style="color: #ffc107;"><i class="fas fa-clock"></i> ${partiallyPaidJobs} Partially Paid</span>
+              <span style="color: #dc3545;"><i class="fas fa-exclamation-triangle"></i> ${unpaidJobs} Unpaid</span>
+            </div>
+          </div>
+          <div style="display: flex; gap: 25px; flex-wrap: wrap;">
+            <div style="text-align: center; background: #f8f9fa; padding: 12px 16px; border-radius: 8px; border-left: 4px solid #007bff;">
+              <div style="font-weight: bold; color: #333; font-size: 0.9em;">Total Value</div>
+              <div style="color: #007bff; font-size: 1.2em; font-weight: bold;">${formatCurrency(totalValue)}</div>
+              <div style="font-size: 0.8em; color: #666;">Avg: ${formatCurrency(avgTotalValue)}</div>
+            </div>
+            <div style="text-align: center; background: #f8f9fa; padding: 12px 16px; border-radius: 8px; border-left: 4px solid #28a745;">
+              <div style="font-weight: bold; color: #333; font-size: 0.9em;">Paid</div>
+              <div style="color: #28a745; font-size: 1.2em; font-weight: bold;">${formatCurrency(totalPaid)}</div>
+              <div style="font-size: 0.8em; color: #666;">${paidPercentage}% of Total</div>
+            </div>
+            <div style="text-align: center; background: #f8f9fa; padding: 12px 16px; border-radius: 8px; border-left: 4px solid #dc3545;">
+              <div style="font-weight: bold; color: #333; font-size: 0.9em;">Remaining</div>
+              <div style="color: #dc3545; font-size: 1.2em; font-weight: bold;">${formatCurrency(totalRemaining)}</div>
+              <div style="font-size: 0.8em; color: #666;">${remainingPercentage}% of Total</div>
+            </div>
+          </div>
+        </div>
+      `;
+      
+      document.getElementById("summaryInfo").innerHTML = summaryHTML;
+    }
+    function formatCurrency(val) {
+      return val == null
+        ? ""
+        : "$" +
+        val.toLocaleString("en-US", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        });
+    }
+
+
+
+    function groupByColumn(column) {
+      currentGroupBy = column;
+      expandedGroups = {}; // Reset expanded groups
+      renderAll();
+    }
+
+    function groupByCategory(data) {
+      const groups = {};
+      data.forEach((job) => {
+        let groupKey = "";
+
+        switch (currentGroupBy) {
+          case "type":
+            groupKey = job.type || "Unknown Type";
+            break;
+          case "customer_name":
+            groupKey = job.customer_name || "Unknown Customer";
+            break;
+          case "city":
+            groupKey = job.city || "Unknown City";
+            break;
+          case "state":
+            groupKey = job.state || "Unknown State";
+            break;
+          case "closed_date":
+            const closedDate = job.closed_date
+              ? new Date(job.closed_date)
+              : null;
+            groupKey = closedDate
+              ? closedDate.toLocaleDateString("en-US")
+              : "No Date";
+            break;
+          case "total_value":
+            groupKey = "Total Value";
+            break;
+          case "payment_received":
+            groupKey = "Payment Received";
+            break;
+          case "payment_remaining":
+            groupKey = "Payment Remaining";
+            break;
+          case "method_final_payment":
+            groupKey = job.method_final_payment || "No Method";
+            break;
+          default:
+            groupKey = job.category || "Other";
+        }
+
+        if (!groups[groupKey]) groups[groupKey] = [];
+        groups[groupKey].push(job);
+      });
+      return groups;
+    }
+    function renderTable() {
+      const container = document.getElementById("resultsContainer");
+      container.innerHTML = "";
+      const filtered = filterData();
+      const groups = groupByCategory(filtered);
+
+      Object.keys(groups).forEach((groupKey) => {
+        const jobs = groups[groupKey];
+        const isExpanded = expandedGroups[groupKey] !== false;
+        let groupValue = 0;
+        let groupPaid = 0;
+        let groupRemaining = 0;
+        jobs.forEach((j) => {
+          groupValue += j.total_value || 0;
+          groupPaid += j.payment_received || 0;
+          groupRemaining += j.payment_remaining || 0;
+        });
+        const groupRow = document.createElement("tr");
+        groupRow.className = "group-header";
+        groupRow.onclick = () => {
+          expandedGroups[groupKey] = !isExpanded;
+          renderTable();
+        };
+
+        let groupLabel = groupKey;
+        if (
+          currentGroupBy === "contracted_date" ||
+          currentGroupBy === "started_date"
+        ) {
+          groupLabel = `${currentGroupBy === "contracted_date" ? "Contracted" : "Started"
+            } Date: ${groupKey}`;
+        }
+
+        groupRow.innerHTML = `
+            <td colspan="7"><span class="expand-arrow"><i class="fas fa-chevron-${isExpanded ? "down" : "right"
+          }"></i></span> <b>${groupLabel} (${jobs.length})</b></td>
+            <td><b>${formatCurrency(groupValue)}</b></td>
+            <td><b style="color: #28a745;">${formatCurrency(groupPaid)}</b></td>
+            <td><b style="color: #dc3545;">${formatCurrency(groupRemaining)}</b></td>
+            <td></td>
+            <td class='note-col'></td><td class='action-col'></td>
+          `;
+        container.appendChild(groupRow);
+        if (!isExpanded) return;
+        jobs.forEach((j) => {
+          const row = document.createElement("tr");
+          const fullNote = `${j.commentType ? `[${j.commentType}] ` : ""}${j.note || ""
+            }`;
+          const noteId = `note-${j.job_id}`;
+          const viewBtnId = `view-btn-${j.job_id}`;
+
+          row.innerHTML = `
+              <td style="text-align: center; vertical-align: middle;">
+                <i class="fas fa-info-circle detail-icon" 
+                   title="View Details" 
+                   onclick="showJobDetails('${j.job_id}')"
+                   style="color: #007bff; cursor: pointer; font-size: 1.1em; padding: 4px; border-radius: 4px; transition: background 0.2s;"
+                   onmouseover="this.style.background='#f3f4f6'"
+                   onmouseout="this.style.background='transparent'"></i>
+              </td>
+              <td>${j.job_id}</td>
+              <td>${j.type}</td>
+              <td>${j.customer_name}</td>
+              <td>${j.city}</td>
+              <td>${j.state}</td>
+              <td>${j.closed_date
+              ? new Date(j.closed_date).toLocaleDateString("en-US")
+              : ""
+            }</td>
+              <td>${formatCurrency(j.total_value || 0)}</td>
+              <td>${formatCurrency(j.payment_received || 0)}</td>
+              <td>${formatCurrency(j.payment_remaining || 0)}</td>
+              <td>${j.method_final_payment || ""}</td>
+              <td class="note-col">
+                <div class="note-cell">
+                  <span class="note-text" id="${noteId}" data-full-note="${fullNote.replace(
+              /"/g,
+              "&quot;"
+            )}">${fullNote}</span>
+                  
+                </div>
+              </td>
+              <td class="action-col"><div class="action-icons"><i class="fas fa-edit action-icon" title="Edit" onclick="openEditNoteModal('${j.job_id
+            }', \`${(j.note || "").replace(/`/g, "\`")}\`, \`${(
+              j.commentType || ""
+            ).replace(/`/g, "\`")}\`)"></i></div></td>
+            `;
+
+          // Check if text is truncated and show view button
+          // No view-more button, all notes always visible
+          container.appendChild(row);
+        });
+      });
+    }
+    function handleSearch(input) {
+      searchTerm = input.value;
+      renderAll();
+    }
+    function clearSearch(icon) {
+      var input = document.getElementById("searchInput");
+      input.value = "";
+      searchTerm = "";
+      renderAll();
+    }
+    function performSearch() {
+      var input = document.getElementById("searchInput");
+      searchTerm = input.value;
+      renderAll();
+    }
+
+
+    let viewMode = "list";
+    function setViewMode(mode) {
+      viewMode = mode;
+      renderAll();
+      document
+        .getElementById("listViewBtn")
+        .classList.toggle("active", mode === "list");
+      document
+        .getElementById("cardViewBtn")
+        .classList.toggle("active", mode === "card");
+      document
+        .getElementById("mapViewBtn")
+        .classList.toggle("active", mode === "map");
+      
+      // Show/hide top button based on view mode
+      const topButton = document.getElementById("goToTopBtn");
+      const satelliteToggle = document.getElementById("satelliteToggle");
+      
+      if (mode === "map") {
+        // Hide top button in map mode, show satellite toggle
+        if (topButton) topButton.style.display = "none";
+        if (satelliteToggle) satelliteToggle.style.display = "flex";
+      } else {
+        // Show top button in other modes, hide satellite toggle
+        if (topButton) topButton.style.display = "flex";
+        if (satelliteToggle) satelliteToggle.style.display = "none";
+        
+        // Reset satellite toggle state when leaving map mode
+        isSatelliteMode = false;
+        if (satelliteToggle) {
+          satelliteToggle.innerHTML = '<i class="fas fa-satellite"></i>';
+          satelliteToggle.style.background = '#f8f9fa';
+          satelliteToggle.style.color = '#555';
+          satelliteToggle.title = 'Toggle Satellite View';
+        }
+      }
+    }
+    
+    // Function to render detailed summary breakdowns
+    function renderDetailedSummary() {
+      const filtered = filterData();
+      
+      // Group by state
+      const stateBreakdown = {};
+      const typeBreakdown = {};
+      const paymentMethodBreakdown = {};
+      
+      filtered.forEach(job => {
+        const state = job.state || 'Unknown';
+        const type = job.type || 'Unknown';
+        const paymentMethod = job.method_final_payment || 'Unknown';
+        
+        // State breakdown
+        if (!stateBreakdown[state]) {
+          stateBreakdown[state] = { count: 0, total: 0, paid: 0, remaining: 0 };
+        }
+        stateBreakdown[state].count++;
+        stateBreakdown[state].total += job.total_value || 0;
+        stateBreakdown[state].paid += job.payment_received || 0;
+        stateBreakdown[state].remaining += job.payment_remaining || 0;
+        
+        // Type breakdown
+        if (!typeBreakdown[type]) {
+          typeBreakdown[type] = { count: 0, total: 0, paid: 0, remaining: 0 };
+        }
+        typeBreakdown[type].count++;
+        typeBreakdown[type].total += job.total_value || 0;
+        typeBreakdown[type].paid += job.payment_received || 0;
+        typeBreakdown[type].remaining += job.payment_remaining || 0;
+        
+        // Payment method breakdown
+        if (!paymentMethodBreakdown[paymentMethod]) {
+          paymentMethodBreakdown[paymentMethod] = { count: 0, total: 0, paid: 0, remaining: 0 };
+        }
+        paymentMethodBreakdown[paymentMethod].count++;
+        paymentMethodBreakdown[paymentMethod].total += job.total_value || 0;
+        paymentMethodBreakdown[paymentMethod].paid += job.payment_received || 0;
+        paymentMethodBreakdown[paymentMethod].remaining += job.payment_remaining || 0;
+      });
+      
+      // Create detailed summary HTML
+      const detailedHTML = `
+        <div style="margin-top: 20px; padding: 20px; background: #fff; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+            <h3 style="margin: 0; color: #333; font-size: 1.1em;">Detailed Summary Breakdown</h3>
+            <button onclick="toggleDetailedSummary()" style="
+              background: #007bff; 
+              color: white; 
+              border: none; 
+              padding: 6px 12px; 
+              border-radius: 4px; 
+              cursor: pointer; 
+              font-size: 0.9em;
+              display: flex;
+              align-items: center;
+              gap: 5px;
+            ">
+              <i class="fas fa-eye-slash" id="toggleIcon"></i>
+              <span id="toggleText">Show Details</span>
+            </button>
+          </div>
+          
+          <div id="detailedContent" style="display: none;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
+              <!-- State Breakdown -->
+              <div>
+                <h4 style="margin: 0 0 10px 0; color: #555; font-size: 1em;">By State</h4>
+                <div style="max-height: 200px; overflow-y: auto;">
+                  ${Object.entries(stateBreakdown)
+                    .sort((a, b) => b[1].remaining - a[1].remaining)
+                    .map(([state, data]) => `
+                      <div style="padding: 8px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                          <strong>${state}</strong> (${data.count} jobs)
+                        </div>
+                        <div style="text-align: right;">
+                          <div style="color: #007bff; font-size: 0.9em;">${formatCurrency(data.total)}</div>
+                          <div style="color: #28a745; font-size: 0.8em;">${formatCurrency(data.paid)}</div>
+                          <div style="color: #dc3545; font-size: 0.8em;">${formatCurrency(data.remaining)}</div>
+                        </div>
+                      </div>
+                    `).join('')}
+                </div>
+              </div>
+              
+              <!-- Type Breakdown -->
+              <div>
+                <h4 style="margin: 0 0 10px 0; color: #555; font-size: 1em;">By Job Type</h4>
+                <div style="max-height: 200px; overflow-y: auto;">
+                  ${Object.entries(typeBreakdown)
+                    .sort((a, b) => b[1].remaining - a[1].remaining)
+                    .map(([type, data]) => `
+                      <div style="padding: 8px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                          <strong>${type}</strong> (${data.count} jobs)
+                        </div>
+                        <div style="text-align: right;">
+                          <div style="color: #007bff; font-size: 0.9em;">${formatCurrency(data.total)}</div>
+                          <div style="color: #28a745; font-size: 0.8em;">${formatCurrency(data.paid)}</div>
+                          <div style="color: #dc3545; font-size: 0.8em;">${formatCurrency(data.remaining)}</div>
+                        </div>
+                      </div>
+                    `).join('')}
+                </div>
+              </div>
+              
+              <!-- Payment Method Breakdown -->
+              <div>
+                <h4 style="margin: 0 0 10px 0; color: #555; font-size: 1em;">By Payment Method</h4>
+                <div style="max-height: 200px; overflow-y: auto;">
+                  ${Object.entries(paymentMethodBreakdown)
+                    .sort((a, b) => b[1].remaining - a[1].remaining)
+                    .map(([method, data]) => `
+                      <div style="padding: 8px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                          <strong>${method}</strong> (${data.count} jobs)
+                        </div>
+                        <div style="text-align: right;">
+                          <div style="color: #007bff; font-size: 0.9em;">${formatCurrency(data.total)}</div>
+                          <div style="color: #28a745; font-size: 0.8em;">${formatCurrency(data.paid)}</div>
+                          <div style="color: #dc3545; font-size: 0.8em;">${formatCurrency(data.remaining)}</div>
+                        </div>
+                      </div>
+                    `).join('')}
+                </div>
+              </div>
+            </div>
+            
+            <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid #eee; font-size: 0.9em; color: #666;">
+              <strong>Legend:</strong> <span style="color: #007bff;">Total Value</span> | 
+              <span style="color: #28a745;">Paid Amount</span> | 
+              <span style="color: #dc3545;">Remaining Amount</span>
+            </div>
+          </div>
+        </div>
+      `;
+      
+      // Add detailed summary to the page
+      const existingDetailed = document.getElementById('detailedSummary');
+      if (existingDetailed) {
+        existingDetailed.innerHTML = detailedHTML;
+      } else {
+        const detailedDiv = document.createElement('div');
+        detailedDiv.id = 'detailedSummary';
+        detailedDiv.innerHTML = detailedHTML;
+        document.getElementById('footerSummary').appendChild(detailedDiv);
+      }
+    }
+    
+    // Function to toggle detailed summary visibility
+    function toggleDetailedSummary() {
+      const content = document.getElementById('detailedContent');
+      const toggleIcon = document.getElementById('toggleIcon');
+      const toggleText = document.getElementById('toggleText');
+      
+      if (content.style.display === 'none') {
+        content.style.display = 'block';
+        toggleIcon.className = 'fas fa-eye';
+        toggleText.textContent = 'Hide Details';
+      } else {
+        content.style.display = 'none';
+        toggleIcon.className = 'fas fa-eye-slash';
+        toggleText.textContent = 'Show Details';
+      }
+    }
+    
+    // Enhanced renderAll function to include detailed summary
+    function renderAll() {
+      renderLocationFilters();
+      renderSummaryInfo();
+      renderDetailedSummary(); // Add detailed summary
+      if (viewMode === "list") {
+        document.getElementById("tableContainer").style.display = "";
+        document.getElementById("cardGridContainer").style.display = "none";
+        document.getElementById("mapContainer").style.display = "none";
+        renderTable();
+      } else if (viewMode === "card") {
+        document.getElementById("tableContainer").style.display = "none";
+        document.getElementById("cardGridContainer").style.display = "grid";
+        document.getElementById("mapContainer").style.display = "none";
+        renderCardView();
+      } else if (viewMode === "map") {
+        document.getElementById("tableContainer").style.display = "none";
+        document.getElementById("cardGridContainer").style.display = "none";
+        document.getElementById("mapContainer").style.display = "block";
+        renderMapView();
+      }
+    }
+    let currentEditNoteId = null;
+          function openEditNoteModal(jobId, note, commentType) {
+        // Find the current job data
+        const currentJob = jobs.find(job => job.job_id == jobId);
+        if (!currentJob) return;
+        
+        // Call FileMaker script to open edit modal with JSON format
+        const scriptParams = JSON.stringify({
+          "action": "open",
+          "estimate": {
+            "id": currentJob.job_id,
+            "id_txt": currentJob.job_id.toString(),
+            "isservice": 0
+          },
+          "lead": {
+            "id": currentJob.a_kf_Contacts || ""
+          },
+          "note": {
+            "comment": currentJob.note || "",
+            "type": commentType || "Past Due"
+          }
+        });
+        window.FileMaker.PerformScript("Estimate : Edit Note", scriptParams);
+      }
+    function closeEditNoteModal() {
+      document.getElementById("editNoteModal").style.display = "none";
+      currentEditNoteId = null;
+    }
+
+    function scrollToTop() {
+      // Scroll to top of the page
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      
+      // If in table view, scroll to top of table
+      if (viewMode === 'list') {
+        const tableContainer = document.getElementById('tableContainer');
+        if (tableContainer) {
+          tableContainer.scrollTop = 0;
+        }
+      }
+      
+      // If in card view, scroll to top of card container
+      if (viewMode === 'card') {
+        const cardContainer = document.getElementById('cardGridContainer');
+        if (cardContainer) {
+          cardContainer.scrollTop = 0;
+        }
+      }
+    }
+    function saveEditNote() {
+      const newNote = document.getElementById("editNoteTextarea").value;
+      const commentType = document.getElementById("editCommentType").value;
+
+      // Find the current job data
+      const currentJob = jobs.find(job => job.job_id == currentEditNoteId);
+      if (!currentJob) return;
+
+      // Call FileMaker script to save the note with JSON format
+      const scriptParams = JSON.stringify({
+        "action": "save",
+        "estimate": {
+          "id": currentJob.job_id,
+          "id_txt": currentJob.job_id.toString(),
+          "isservice": 0
+        },
+        "lead": {
+          "id": currentJob.a_kf_Contacts || ""
+        },
+        "note": {
+          "comment": newNote,
+          "type": commentType
+        }
+      });
+      window.FileMaker.PerformScript("Estimate : Edit Note", scriptParams);
+      closeEditNoteModal();
+    }
+
+    function toggleNoteView(noteId, btnId) {
+      const noteElement = document.getElementById(noteId);
+      const btnElement = document.getElementById(btnId);
+
+      if (noteElement.classList.contains("expanded")) {
+        noteElement.classList.remove("expanded");
+        btnElement.textContent = "View";
+      } else {
+        noteElement.classList.add("expanded");
+        btnElement.textContent = "Hide";
+      }
+    }
+
+    function showJobDetails(jobId) {
+      // Call FileMaker script to show job details
+      window.FileMaker.PerformScript("Estimate : Find Estimate Detail (EST_Estimate) New Window | Close Layout", jobId);
+    }
+
+    function renderCardView() {
+      let container = document.getElementById("cardGridContainer");
+      container.innerHTML = "";
+
+      // Responsive grid columns based on screen width
+      const screenWidth = window.innerWidth;
+      let gridColumns = "repeat(auto-fit, minmax(340px, 1fr))";
+      let gap = "20px";
+      let margin = "30px 20px 0 20px";
+
+      if (screenWidth <= 1024) {
+        // iPad and Tablet Mobile Mode
+        gridColumns = "1fr";
+        gap = "15px";
+        margin = "20px 10px 0 10px";
+      }
+
+      container.style.gridTemplateColumns = gridColumns;
+      container.style.gap = gap;
+      container.style.margin = margin;
+      container.style.overflow = "auto";
+      container.style.maxHeight = "calc(100vh - 200px)";
+      const filtered = filterData();
+      filtered.forEach((j) => {
+        const card = document.createElement("div");
+        card.className = "job-card";
+        card.style.background = "#fff";
+        card.style.border = "1px solid #e5e7eb";
+        card.style.borderRadius = "10px";
+        card.style.boxShadow = "0 1px 3px 0 rgba(0,0,0,0.07)";
+        card.style.padding = "20px 18px 16px 18px";
+        card.style.display = "flex";
+        card.style.flexDirection = "column";
+        card.style.gap = "10px";
+        card.innerHTML = `
+            <div style="display:flex;align-items:center;gap:10px;">
+              <i class='fas fa-briefcase' style='font-size:1.5em;color:#3b82f6;'></i>
+              <span style="font-weight:bold;font-size:1.1em;">Job #${j.job_id
+          }</span>
+              <span style="color:#888;font-size:0.95em;">${j.contract_date
+            ? new Date(j.contract_date).toLocaleDateString("en-US")
+            : ""
+          }</span>
+            </div>
+            <div style="font-size:1.05em;"><b>Customer:</b> ${j.customer_name || ""
+          }</div>
+            <div style="font-size:1.05em;"><b>Type:</b> ${j.type || ""}</div>
+            <div style="font-size:1.05em;"><b>City:</b> ${j.city || ""}, ${j.state || ""
+          }</div>
+            <div style="font-size:1.05em;"><b>Sales Rep:</b> ${j.sales_rep || ""
+          }</div>
+            <div style="font-size:1.05em;"><b>Total Value:</b> ${formatCurrency(
+            j.total_value
+          )}</div>
+            <div style="font-size:1.05em;"><b>Paid:</b> <span style='color:#28a745;'>${formatCurrency(
+            j.payment_received
+          )}</span></div>
+            <div style="font-size:1.05em;"><b>Remaining:</b> <span style='color:#dc3545;'>${formatCurrency(
+            j.payment_remaining
+          )}</span></div>
+            <div style="font-size:1.05em;"><b>Pay By:</b> ${j.method_final_payment || ""}</div>
+            <div style="font-size:1.05em;"><b>SQ:</b> ${j.sq_footage || ""
+          }</div>
+            <div style="font-size:1.05em;display:flex;align-items:flex-start;gap:8px;">
+              <b>Note:</b> 
+              <div style="flex:1;display:flex;align-items:flex-start;gap:6px;">
+                <span class="note-text" id="card-note-${j.job_id
+          }" data-full-note="${(
+            (j.commentType ? `[${j.commentType}] ` : "") + (j.note || "")
+          ).replace(/"/g, "&quot;")}" style="margin-left:0;max-width:200px;">${j.commentType ? `[${j.commentType}] ` : ""
+          }${j.note || ""}</span>
+                <button class="view-more-btn" id="card-view-btn-${j.job_id
+          }" onclick="toggleNoteView('card-note-${j.job_id
+          }', 'card-view-btn-${j.job_id}')" style="display: none;">View</button>
+              </div>
+            </div>
+
+            <div class="card-btn-row" style="display:flex;gap:8px;margin-top:8px;">
+              <button class="btn btn-outline-dark" onclick="openEditNoteModal('${j.job_id
+          }', \`${(j.note || "").replace(/`/g, "\`")}\`, \`${(
+            j.commentType || ""
+          ).replace(
+            /`/g,
+            "\`"
+          )}\`)"><i class='fas fa-edit'></i> Edit Note</button>
+            </div>
+          `;
+        container.appendChild(card);
+
+        // Check if text is truncated and show view button for card view
+        setTimeout(() => {
+          const noteElement = document.getElementById(
+            `card-note-${j.job_id}`
+          );
+          const viewBtn = document.getElementById(
+            `card-view-btn-${j.job_id}`
+          );
+          if (noteElement && viewBtn) {
+            if (noteElement.scrollWidth > noteElement.clientWidth) {
+              viewBtn.style.display = "inline-block";
+            }
+          }
+        }, 100);
+      });
+    }
+
+    // Global satellite toggle state
+    let isSatelliteMode = false;
+    
+    // Global function to handle satellite toggle
+    function toggleSatelliteView() {
+      if (!window.currentMap) return;
+      
+      isSatelliteMode = !isSatelliteMode;
+      const satelliteToggle = document.getElementById("satelliteToggle");
+      
+      if (isSatelliteMode) {
+        window.currentMap.setStyle('mapbox://styles/mapbox/satellite-v9');
+        satelliteToggle.innerHTML = '<i class="fas fa-map"></i>';
+        satelliteToggle.style.background = '#007bff';
+        satelliteToggle.style.color = 'white';
+        satelliteToggle.title = 'Switch to Streets View';
+      } else {
+        window.currentMap.setStyle('mapbox://styles/mapbox/streets-v11');
+        satelliteToggle.innerHTML = '<i class="fas fa-satellite"></i>';
+        satelliteToggle.style.background = '#f8f9fa';
+        satelliteToggle.style.color = '#555';
+        satelliteToggle.title = 'Toggle Satellite View';
+      }
+    }
+    
+    document.addEventListener("DOMContentLoaded", function () {
+      // Create satellite toggle button globally
+      const satelliteToggle = document.createElement("div");
+      satelliteToggle.id = "satelliteToggle";
+      satelliteToggle.style.cssText = `
+        position: fixed;
+        bottom: 80px;
+        right: 20px;
+        z-index: 999;
+        background: #f8f9fa;
+        border: 1px solid #ccc;
+        border-radius: 50%;
+        padding: 10px;
+        cursor: pointer;
+        font-size: 14px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        width: 50px;
+        height: 50px;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s ease;
+        color: #555;
+      `;
+      satelliteToggle.innerHTML = '<i class="fas fa-satellite"></i>';
+      satelliteToggle.title = 'Toggle Satellite View';
+      
+      // Add event listeners
+      satelliteToggle.addEventListener('mouseover', () => {
+        if (!isSatelliteMode) {
+          satelliteToggle.style.background = '#e9ecef';
+        }
+      });
+      satelliteToggle.addEventListener('mouseout', () => {
+        if (!isSatelliteMode) {
+          satelliteToggle.style.background = '#f8f9fa';
+        }
+      });
+      satelliteToggle.addEventListener('click', toggleSatelliteView);
+      
+      document.body.appendChild(satelliteToggle);
+      
+      renderAll();
+      setViewMode("list");
+    });
+
+
+
+    function renderMapView() {
+      const container = document.getElementById("mapContainer");
+      container.innerHTML = "";
+
+      // Create map container
+      const mapDiv = document.createElement("div");
+      mapDiv.id = "map";
+      mapDiv.style.width = "100%";
+      mapDiv.style.height = "100%";
+      container.appendChild(mapDiv);
+
+      // Get satellite toggle button
+      const satelliteToggle = document.getElementById("satelliteToggle");
+
+      // Initialize Mapbox
+      mapboxgl.accessToken = 'pk.eyJ1Ijoia2xhdXN3YXkyMDIxIiwiYSI6ImNsZndwZmliMjA4N2Izcm1vNnU5YTJwMW0ifQ.0qtpTg0hF6adEEWH7gbrWw';
+      
+      const map = new mapboxgl.Map({
+        container: 'map',
+        style: 'mapbox://styles/mapbox/streets-v11',
+        center: [-95.7129, 37.0902], // Default to US center
+        zoom: 4
+      });
+
+      // Store map reference globally for satellite toggle
+      window.currentMap = map;
+
+      const filtered = filterData();
+      const bounds = new mapboxgl.LngLatBounds();
+      let markersAdded = 0;
+      let totalJobsWithAddress = 0;
+
+      // Count jobs with addresses
+      filtered.forEach(job => {
+        if (job.c_FullAddress_Cat) {
+          totalJobsWithAddress++;
+        }
+      });
+
+      // Wait for map to load before adding markers
+      map.on('load', () => {
+        console.log('Map loaded, adding markers for', totalJobsWithAddress, 'jobs');
+        
+        // Add markers for each job
+        filtered.forEach((job) => {
+          // Check if we have direct coordinates first
+          if (job.latitude && job.longitude) {
+            console.log('Using direct coordinates for job', job.job_id, ':', job.latitude, job.longitude);
+            addMarkerToMap(job, [parseFloat(job.longitude), parseFloat(job.latitude)]);
+          } else if (job.c_FullAddress_Cat) {
+            console.log('Geocoding address for job', job.job_id, ':', job.c_FullAddress_Cat);
+            // Geocode the address
+            fetch(`https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(job.c_FullAddress_Cat)}.json?access_token=${mapboxgl.accessToken}`)
+              .then(response => response.json())
+              .then(data => {
+                if (data.features && data.features.length > 0) {
+                  const coordinates = data.features[0].center;
+                  console.log('Geocoded coordinates for job', job.job_id, ':', coordinates);
+                  addMarkerToMap(job, coordinates);
+                } else {
+                  console.log('No geocoding results for job', job.job_id, 'address:', job.c_FullAddress_Cat);
+                  markersAdded++;
+                  checkIfAllMarkersAdded();
+                }
+              })
+              .catch(error => {
+                console.error('Error geocoding address for job', job.job_id, ':', error);
+                markersAdded++;
+                checkIfAllMarkersAdded();
+              });
+          } else {
+            console.log('No coordinates or address for job', job.job_id);
+            markersAdded++;
+            checkIfAllMarkersAdded();
+          }
+        });
+      });
+
+      // Helper function to add marker to map
+      function addMarkerToMap(job, coordinates) {
+        // Create marker element
+        const markerEl = document.createElement('div');
+        markerEl.className = 'marker';
+        markerEl.style.width = '25px';
+        markerEl.style.height = '25px';
+        markerEl.style.borderRadius = '50%';
+        markerEl.style.backgroundColor = '#007bff';
+        markerEl.style.border = '2px solid white';
+        markerEl.style.cursor = 'pointer';
+        markerEl.style.boxShadow = '0 2px 4px rgba(0,0,0,0.3)';
+        
+        // Create popup content with more details
+        const popupContent = `
+          <div style="padding: 10px; max-width: 300px;">
+            <h4 style="margin: 0 0 8px 0; color: #333;">Job ID: ${job.job_id}</h4>
+            <p style="margin: 5px 0; color: #666;"><strong>Customer:</strong> ${job.customer_name || 'N/A'}</p>
+            <p style="margin: 5px 0; color: #666;"><strong>Type:</strong> ${job.type || 'N/A'}</p>
+            <p style="margin: 5px 0; color: #666;"><strong>City:</strong> ${job.city || 'N/A'}, ${job.state || 'N/A'}</p>
+            <p style="margin: 5px 0; color: #666;"><strong>Address:</strong> ${job.c_FullAddress_Cat || 'N/A'}</p>
+            <p style="margin: 5px 0; color: #666;"><strong>Total Value:</strong> ${formatCurrency(job.total_value || 0)}</p>
+            <p style="margin: 5px 0; color: #666;"><strong>Paid:</strong> <span style="color: #28a745;">${formatCurrency(job.payment_received || 0)}</span></p>
+            <p style="margin: 5px 0; color: #666;"><strong>Remaining:</strong> <span style="color: #dc3545;">${formatCurrency(job.payment_remaining || 0)}</span></p>
+            <p style="margin: 5px 0; color: #666;"><strong>Pay By:</strong> ${job.method_final_payment || 'N/A'}</p>
+            <button onclick="showJobDetails('${job.job_id}')" style="margin-top: 8px; padding: 6px 12px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer;">View Details</button>
+          </div>
+        `;
+        
+        // Create popup
+        const popup = new mapboxgl.Popup({ offset: 25 }).setHTML(popupContent);
+        
+        // Add marker to map
+        new mapboxgl.Marker(markerEl)
+          .setLngLat(coordinates)
+          .setPopup(popup)
+          .addTo(map);
+        
+        // Add to bounds
+        bounds.extend(coordinates);
+        markersAdded++;
+        checkIfAllMarkersAdded();
+      }
+
+      // Helper function to check if all markers are added and fit bounds
+      function checkIfAllMarkersAdded() {
+        if (markersAdded === totalJobsWithAddress) {
+          console.log('All markers processed, fitting bounds');
+          if (bounds.isEmpty()) {
+            console.log('No valid coordinates found, using default view');
+            map.setCenter([-95.7129, 37.0902]);
+            map.setZoom(4);
+          } else {
+            map.fitBounds(bounds, { padding: 50 });
+          }
+        }
+      }
+    }
+  </script>
+  
+  <!-- Top Button - Bottom Right -->
+  <button id="goToTopBtn" onclick="scrollToTop()" style="
+        position: fixed;
+        bottom: 80px;
+        right: 20px;
+        border: 1px solid #ccc;
+        background: #f8f9fa;
+        padding: 10px 12px;
+        cursor: pointer;
+        border-radius: 50%;
+        color: #555;
+        transition: all 0.2s ease;
+        z-index: 999;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        width: 50px;
+        height: 50px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2em;
+      " title="Go to First Record" onmouseover="this.style.background='#e9ecef'" onmouseout="this.style.background='#f8f9fa'">
+    <i class="fas fa-arrow-up"></i>
+  </button>
+  
+  <!-- Footer with summary information -->
+  <div id="footerSummary" style="
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background-color: #f9fafb;
+        border-top: 1px solid #e5e7eb;
+        padding: 15px 20px;
+        z-index: 1000;
+        box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.1);
+        width: 100%;
+        box-sizing: border-box;
+      ">
+    <div id="summaryInfo" style="font-size: 0.95em; color: #555; width: 100%;"></div>
+  </div>
+</body>
+
+</html>

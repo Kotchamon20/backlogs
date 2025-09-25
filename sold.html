@@ -1,0 +1,2325 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sold</title>
+  <link rel="stylesheet" href="https://klauslarsen.info/Ubold/Documentation/assets/css/app.min.css" />
+  <link rel="stylesheet" href="https://klauslarsen.info/Ubold/Documentation/assets/css/icons.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+  <link href="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css" rel="stylesheet" />
+  <script src="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+        Oxygen, Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+      background: #fff;
+      color: #555;
+      font-size: 0.9rem;
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+      padding: 12px 20px;
+      border-bottom: 1px solid #e0e0e0;
+      background: #fff;
+      position: sticky;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 1000;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .navbar-link {
+      display: flex;
+      align-items: center;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: none;
+      border: 1px solid transparent;
+      color: #666;
+      font-weight: 500;
+      cursor: pointer;
+      font-size: 0.8rem;
+      text-decoration: none;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .navbar-link:hover {
+      background: #f8f9fa;
+      color: #007bff;
+      border-color: #e9ecef;
+    }
+
+    .dropdown-arrow {
+      font-size: 0.8em;
+      margin-left: 4px;
+    }
+
+    .dropdown-menu {
+      display: none;
+      position: absolute;
+      left: 0;
+      top: 100%;
+      min-width: 160px;
+      background: #fff;
+      border: 1px solid #e0e0e0;
+      border-radius: 6px;
+      box-shadow: 0 2px 8px #0001;
+      z-index: 1001;
+      padding: 6px 0;
+    }
+
+    .dropdown-menu li {
+      list-style: none;
+    }
+
+    .dropdown-menu a {
+      display: block;
+      padding: 8px 18px;
+      color: #555;
+      text-decoration: none;
+      font-size: 0.95rem;
+      border-radius: 4px;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .dropdown-menu a:hover {
+      background: #007bff;
+      color: #fff;
+    }
+
+    .dropdown:hover>.dropdown-menu,
+    .dropdown:focus-within>.dropdown-menu {
+      display: block;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-grow: 1;
+      justify-content: flex-end;
+      min-width: 250px;
+    }
+
+    .search-container {
+      position: relative;
+      width: 350px;
+    }
+
+    .search-input {
+      width: 100%;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      padding: 8px 14px;
+      font-size: 0.95rem;
+      min-width: 330px;
+      height: 38px;
+    }
+
+    @media (max-width: 1200px) {
+      .search-container {
+        width: 300px;
+      }
+
+      .search-input {
+        min-width: 280px;
+      }
+    }
+
+    @media (max-width: 900px) {
+      .search-container {
+        width: 250px;
+      }
+
+      .search-input {
+        min-width: 230px;
+      }
+    }
+
+    .search-icon,
+    .clear-search {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #666;
+      cursor: pointer;
+      z-index: 10;
+    }
+
+    .search-icon {
+      right: 10px;
+    }
+
+    .clear-search {
+      right: 35px;
+      display: none;
+    }
+
+    .search-input:not(:placeholder-shown)+.clear-search {
+      display: block;
+    }
+
+    .location-filters {
+      display: flex;
+      gap: 8px;
+      margin: 10px 0 0 0;
+    }
+
+    .location-filter {
+      padding: 6px 14px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      background: #f8f9fa;
+      color: #333;
+      font-size: 0.95rem;
+      cursor: pointer;
+      height: 38px;
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .location-filter.active {
+      background: #007bff;
+      color: #fff;
+      border-color: #007bff;
+    }
+
+    .summary-info {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 1.05em;
+    }
+
+    .summary-label {
+      color: #888;
+      font-size: 0.98em;
+    }
+
+    .summary-value {
+      font-weight: bold;
+      color: #222;
+    }
+
+    .table-container {
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1),
+        0 1px 2px -1px rgba(0, 0, 0, 0.1);
+      overflow-x: hidden;
+      overflow-y: auto;
+      max-height: 75vh;
+      margin: 10px 20px 0 20px;
+      border: 1px solid #e5e7eb;
+      margin-top: 10px;
+      padding-bottom: 80px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      table-layout: fixed;
+      min-width: 100%;
+      font-size: 0.75rem;
+    }
+
+    th,
+    td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid #e5e7eb;
+      white-space: normal;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      word-wrap: break-word;
+      word-break: break-word;
+      font-size: 0.75rem;
+    }
+
+    th {
+      background-color: #f9fafb;
+      color: #374151;
+      font-weight: 500;
+      cursor: pointer;
+      user-select: none;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    th:hover {
+      background-color: #f3f4f6;
+    }
+
+    th[onclick] {
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+
+    th[onclick]:hover {
+      background-color: #e5e7eb;
+    }
+
+    th[onclick] i {
+      margin-left: 4px;
+      font-size: 0.8em;
+      color: #6b7280;
+    }
+
+    td {
+      color: #374151;
+    }
+
+    tr:hover {
+      background-color: #f8f9fa;
+    }
+
+    .group-header td {
+      background: #e9ecef;
+      font-weight: 700;
+      font-size: 1em;
+      color: #333;
+      cursor: pointer;
+      position: sticky;
+      top: 49px;
+      z-index: 5;
+    }
+
+    .group-header .expand-arrow {
+      margin-right: 8px;
+      font-size: 1.1em;
+    }
+
+    .summary-row td {
+      font-weight: bold;
+      background: #f3f4f6;
+      position: sticky;
+      top: 49px;
+      z-index: 10;
+      font-size: 0.9rem;
+    }
+
+    /* Sticky footer like header */
+    tfoot td {
+      position: sticky;
+      bottom: 0;
+      z-index: 10;
+    }
+
+    .status-icons {
+      display: flex;
+      gap: 4px;
+    }
+
+    .status-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 6px;
+      border-radius: 12px;
+      font-size: 0.7rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      min-width: 40px;
+      height: 18px;
+      border: 1px solid;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+
+    .status-icon.completed {
+      background: #dcfce7;
+      color: #166534;
+      border-color: #bbf7d0;
+    }
+
+    .status-icon.pending {
+      background: #fef3c7;
+      color: #92400e;
+      border-color: #fde68a;
+    }
+
+    .status-icon.empty {
+      background: #f3f4f6;
+      color: #6b7280;
+      border-color: #d1d5db;
+    }
+
+    /* Hover effects for status tags */
+    .status-icon.completed:hover {
+      background: #bbf7d0;
+      border-color: #86efac;
+      transform: translateY(-1px);
+      box-shadow: 0 2px 4px rgba(22, 101, 52, 0.1);
+    }
+
+    .status-icon.pending:hover {
+      background: #fde68a;
+      border-color: #fbbf24;
+      transform: translateY(-1px);
+      box-shadow: 0 2px 4px rgba(146, 64, 14, 0.1);
+    }
+
+    .status-icon.empty:hover {
+      background: #e5e7eb;
+      border-color: #9ca3af;
+      transform: translateY(-1px);
+      box-shadow: 0 2px 4px rgba(107, 114, 128, 0.1);
+    }
+
+    /* Tag styling for the Tags column */
+    .customer-tags {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      max-width: 100%;
+      min-height: 20px;
+      align-items: flex-start;
+    }
+
+    .customer-tag {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-size: 0.7rem;
+      font-weight: 500;
+      text-transform: none;
+      letter-spacing: 0.5px;
+      min-width: 40px;
+      height: 18px;
+      border: 1px solid;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+      flex-shrink: 0;
+      margin-bottom: 2px;
+    }
+
+    .customer-tag.tag-yellow {
+      background: #fef3c7;
+      color: #92400e;
+      border-color: #fde68a;
+    }
+
+    .customer-tag.tag-yellow:hover {
+      background: #fde68a;
+      border-color: #fbbf24;
+      transform: translateY(-1px);
+      box-shadow: 0 2px 4px rgba(146, 64, 14, 0.1);
+    }
+
+    .customer-tag.tag-green {
+      background: #dcfce7;
+      color: #166534;
+      border-color: #bbf7d0;
+    }
+
+    .customer-tag.tag-green:hover {
+      background: #bbf7d0;
+      border-color: #86efac;
+      transform: translateY(-1px);
+      box-shadow: 0 2px 4px rgba(22, 101, 52, 0.1);
+    }
+
+    .customer-tag.tag-blue {
+      background: #dbeafe;
+      color: #1e40af;
+      border-color: #bfdbfe;
+    }
+
+    .customer-tag.tag-blue:hover {
+      background: #bfdbfe;
+      border-color: #93c5fd;
+      transform: translateY(-1px);
+      box-shadow: 0 2px 4px rgba(30, 64, 175, 0.1);
+    }
+
+    .customer-tag.tag-purple {
+      background: #f3e8ff;
+      color: #7c3aed;
+      border-color: #e9d5ff;
+    }
+
+    .customer-tag.tag-purple:hover {
+      background: #e9d5ff;
+      border-color: #d8b4fe;
+      transform: translateY(-1px);
+      box-shadow: 0 2px 4px rgba(124, 58, 237, 0.1);
+    }
+
+    .customer-tag.tag-red {
+      background: #fee2e2;
+      color: #dc2626;
+      border-color: #fecaca;
+    }
+
+    .customer-tag.tag-red:hover {
+      background: #fecaca;
+      border-color: #fca5a5;
+      transform: translateY(-1px);
+      box-shadow: 0 2px 4px rgba(220, 38, 38, 0.1);
+    }
+
+    .customer-tag.tag-orange {
+      background: #fed7aa;
+      color: #ea580c;
+      border-color: #fdba74;
+    }
+
+    .customer-tag.tag-orange:hover {
+      background: #fdba74;
+      border-color: #fb923c;
+      transform: translateY(-1px);
+      box-shadow: 0 2px 4px rgba(234, 88, 12, 0.1);
+    }
+
+    .customer-tag.tag-gray {
+      background: #f3f4f6;
+      color: #374151;
+      border-color: #d1d5db;
+    }
+
+    .customer-tag.tag-gray:hover {
+      background: #e5e7eb;
+      border-color: #9ca3af;
+      transform: translateY(-1px);
+      box-shadow: 0 2px 4px rgba(55, 65, 81, 0.1);
+    }
+
+    /* Responsive styling for status tags */
+    @media (max-width: 900px) {
+      .status-icon {
+        min-width: 40px;
+        font-size: 0.7rem;
+        padding: 1px 6px;
+      }
+
+      .customer-tag {
+        min-width: 40px;
+        font-size: 0.7rem;
+        padding: 1px 6px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .status-icon {
+        min-width: 35px;
+        font-size: 0.65rem;
+        padding: 1px 4px;
+      }
+
+      .customer-tag {
+        min-width: 35px;
+        font-size: 0.65rem;
+        padding: 1px 4px;
+      }
+    }
+
+    th.note-col,
+    td.note-col {
+      min-width: 200px;
+      text-align: left;
+      white-space: normal;
+      overflow: visible;
+      text-overflow: unset;
+      word-wrap: break-word;
+      word-break: break-word;
+      max-width: none !important;
+    }
+
+    th.action-col,
+    td.action-col {
+      width: 4%;
+      min-width: 40px;
+      max-width: 60px;
+      text-align: center;
+      vertical-align: middle;
+      padding-left: 0;
+      padding-right: 18px;
+    }
+
+    /* Center align for status columns */
+    th:nth-child(9),
+    td:nth-child(9),
+    /* Permit */
+    th:nth-child(10),
+    td:nth-child(10),
+    /* Schedule */
+    th:nth-child(11),
+    td:nth-child(11),
+    /* PM */
+    th:nth-child(12),
+    td:nth-child(12),
+    /* Final */
+    th:nth-child(13),
+    td:nth-child(13) {
+      /* Flag */
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    @media (max-width: 900px) {
+
+      th.action-col,
+      td.action-col {
+        min-width: 30px;
+        max-width: 40px;
+        padding-right: 8px;
+      }
+
+      .action-icon {
+        font-size: 1em;
+        padding: 3px;
+      }
+    }
+
+    @media (max-width: 600px) {
+
+      th.action-col,
+      td.action-col {
+        min-width: 28px;
+        max-width: 32px;
+        padding-right: 4px;
+      }
+
+      .action-icon {
+        font-size: 0.9em;
+        padding: 2px;
+      }
+    }
+
+    .note-cell {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      overflow: visible;
+      text-overflow: clip;
+      white-space: normal;
+      min-width: 0;
+      width: 100%;
+      word-wrap: break-word;
+      word-break: break-word;
+    }
+
+    .note-text {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: visible;
+  text-overflow: unset;
+  white-space: normal;
+  word-wrap: break-word;
+  word-break: break-word;
+  line-height: 1.4;
+  max-width: none !important;
+    }
+
+    .note-text.expanded {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: unset;
+    }
+
+    .view-more-btn {
+      background: none;
+      border: none;
+      color: #007bff;
+      cursor: pointer;
+      font-size: 0.75rem;
+      padding: 2px 4px;
+      border-radius: 3px;
+      transition: background 0.2s;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .view-more-btn:hover {
+      background: #f3f4f6;
+    }
+
+    @media (max-width: 900px) {
+      .note-text {
+        max-width: 200px;
+      }
+
+      .view-more-btn {
+        font-size: 0.7rem;
+        padding: 1px 3px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .note-text {
+        max-width: 150px;
+      }
+
+      .view-more-btn {
+        font-size: 0.65rem;
+        padding: 1px 2px;
+      }
+    }
+
+    .action-icons {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      height: 100%;
+    }
+
+    .action-icon {
+      color: #666;
+      cursor: pointer;
+      font-size: 1.1em;
+      padding: 4px;
+      border-radius: 4px;
+      transition: background 0.18s, color 0.18s;
+    }
+
+    .action-icon:hover {
+      background: #f3f4f6;
+      color: #007bff;
+    }
+
+    @media (max-width: 1200px) {
+      .table-container {
+        margin: 10px 5px 0 5px;
+        padding-bottom: 80px;
+      }
+
+      table {
+        font-size: 0.7rem;
+      }
+
+      th,
+      td {
+        padding: 8px 10px;
+        white-space: normal;
+        word-wrap: break-word;
+        word-break: break-word;
+        font-size: 0.7rem;
+      }
+
+      th.note-col,
+      td.note-col {
+        min-width: 180px;
+        max-width: 220px;
+      }
+
+      th.action-col,
+      td.action-col {
+        min-width: 35px;
+        max-width: 50px;
+      }
+
+      .customer-tags {
+        min-height: 20px;
+        gap: 4px;
+      }
+    }
+
+    /* iPad and Tablet Mobile Mode (1024px and below) */
+    @media (max-width: 1024px) {
+      .header {
+        flex-direction: column;
+        gap: 15px;
+        padding: 15px 10px;
+      }
+
+      .header-left {
+        order: 1;
+        width: 100%;
+      }
+
+      .location-summary-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 15px;
+        margin: 20px 10px 0 10px;
+      }
+
+      .location-summary-row>div:last-child {
+        flex-direction: row;
+        gap: 10px;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+      }
+
+      .search-container {
+        flex: 1;
+        max-width: none;
+      }
+
+      .search-input {
+        width: 100%;
+        min-width: 0;
+        font-size: 1rem;
+      }
+
+      .toggle-container {
+        flex-shrink: 0;
+      }
+
+      .table-container {
+        margin: 10px 5px 0 5px;
+        overflow-x: auto;
+        padding-bottom: 80px;
+      }
+
+      table {
+        min-width: 900px;
+        font-size: 0.65rem;
+      }
+
+      th,
+      td {
+        padding: 6px 8px;
+        white-space: normal;
+        word-wrap: break-word;
+        word-break: break-word;
+        font-size: 0.65rem;
+      }
+
+      th.note-col,
+      td.note-col {
+        min-width: 120px;
+        max-width: 150px;
+      }
+
+      th.action-col,
+      td.action-col {
+        min-width: 28px;
+        max-width: 32px;
+      }
+
+      .customer-tag {
+        min-width: 30px;
+        font-size: 0.6rem;
+        padding: 1px 4px;
+        height: 14px;
+      }
+
+      .customer-tags {
+        min-height: 16px;
+        gap: 2px;
+      }
+
+      .status-icon {
+        min-width: 30px;
+        font-size: 0.6rem;
+        padding: 1px 3px;
+      }
+
+      #cardGridContainer {
+        grid-template-columns: 1fr !important;
+        gap: 10px !important;
+        margin: 15px 10px 0 10px !important;
+        max-height: 700px !important;
+      }
+
+      .job-card {
+        min-width: 0 !important;
+        max-width: none !important;
+        padding: 10px 10px 8px 10px !important;
+        gap: 5px !important;
+      }
+
+      .job-card div {
+        font-size: 0.9rem !important;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .header {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        padding: 10px;
+        position: relative;
+      }
+
+      .header-left {
+        order: 1;
+      }
+
+      .header-right {
+        order: 2;
+        flex-grow: 0;
+        min-width: auto;
+        margin-right: 15px;
+      }
+
+      .search-container {
+        width: 180px;
+      }
+
+      .search-input {
+        min-width: 160px;
+        font-size: 0.8rem;
+      }
+
+      @media (max-width: 480px) {
+        .header {
+          flex-direction: column;
+          gap: 15px;
+          padding: 15px 10px;
+        }
+
+        .header-left {
+          order: 1;
+          width: 100%;
+        }
+      }
+
+      .location-summary-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 15px;
+        margin: 20px 10px 0 10px;
+      }
+
+      .location-summary-row>div:last-child {
+        flex-direction: row;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+
+      .location-summary-row>div:last-child .dropdown {
+        flex-shrink: 0;
+      }
+
+      .location-summary-row>div:last-child .search-container {
+        flex: 1;
+        min-width: 200px;
+      }
+
+      .location-summary-row>div:last-child .toggle-container {
+        flex-shrink: 0;
+      }
+
+      .search-input {
+        width: 100%;
+        min-width: 150px;
+      }
+
+      .location-filters {
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 0;
+        justify-content: flex-start;
+        display: flex !important;
+      }
+
+      .location-filter {
+        flex: 1 1 120px;
+        min-width: 120px;
+        max-width: 150px;
+        text-align: center;
+        padding: 6px 12px;
+        font-size: 0.9em;
+        height: 38px;
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+      }
+
+      .toggle-container {
+        margin: 0;
+        display: flex !important;
+      }
+
+      .toggle-btn {
+        display: flex !important;
+      }
+
+      .table-container {
+        margin: 10px 5px 0 5px;
+        overflow-x: auto;
+        padding-bottom: 80px;
+      }
+
+      table {
+        min-width: 900px;
+      }
+
+      th.note-col,
+      td.note-col {
+        min-width: 120px;
+        max-width: 150px;
+      }
+
+      th.action-col,
+      td.action-col {
+        min-width: 28px;
+        max-width: 32px;
+      }
+
+      .customer-tag {
+        min-width: 30px;
+        font-size: 0.6rem;
+        padding: 1px 4px;
+        height: 14px;
+      }
+
+      .customer-tags {
+        min-height: 16px;
+        gap: 2px;
+      }
+
+      .status-icon {
+        min-width: 30px;
+        font-size: 0.6rem;
+        padding: 1px 3px;
+      }
+
+      #cardGridContainer {
+        grid-template-columns: 1fr !important;
+        gap: 10px !important;
+        margin: 15px 10px 0 10px !important;
+        max-height: 700px !important;
+      }
+
+      .job-card {
+        min-width: 0 !important;
+        max-width: none !important;
+        padding: 10px 10px 8px 10px !important;
+        gap: 5px !important;
+      }
+
+      .job-card div {
+        font-size: 0.9rem !important;
+      }
+    }
+
+    .toggle-container {
+      display: flex;
+      background: #fff;
+      border-radius: 18px;
+      box-shadow: 0 2px 8px #0001;
+      padding: 6px 10px;
+      gap: 8px;
+      align-items: center;
+      margin-top: 0;
+    }
+
+    .toggle-btn {
+      border: none;
+      outline: none;
+      background: #fff;
+      color: #222;
+      border-radius: 12px;
+      width: 38px;
+      height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3em;
+      cursor: pointer;
+      transition: background 0.18s, color 0.18s, box-shadow 0.18s;
+      box-shadow: none;
+    }
+
+    .toggle-btn.active {
+      background: #222;
+      color: #fff;
+      box-shadow: 0 2px 8px #0002;
+    }
+
+    .toggle-btn:focus {
+      outline: 2px solid #2563eb;
+    }
+
+    .dropdown .navbar-link {
+      white-space: nowrap;
+      min-width: 140px;
+      justify-content: center;
+      height: 38px;
+      box-sizing: border-box;
+    }
+
+    #cardGridContainer {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 12px;
+      margin: 10px 20px 0 20px;
+      overflow-y: auto;
+      max-height: 700px;
+      padding-bottom: 80px;
+      position: relative;
+    }
+
+    .job-card {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.07);
+      padding: 12px 14px 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .card-btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .btn {
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid #007bff;
+      background: #007bff;
+      color: #fff;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.2s, border-color 0.2s, color 0.2s;
+    }
+
+    .btn:hover {
+      background: #0056b3;
+      border-color: #004085;
+    }
+
+    .btn-outline-dark {
+      background: none;
+      border: 1px solid #007bff;
+      color: #007bff;
+    }
+
+    .btn-outline-dark:hover {
+      background: #007bff;
+      color: #fff;
+    }
+
+    /* Footer responsive styles */
+    @media (max-width: 768px) {
+      #footerSummary {
+        padding: 12px 15px;
+      }
+      
+      #summaryInfo {
+        font-size: 0.85em !important;
+      }
+    }
+
+    @media (max-width: 600px) {
+      #footerSummary {
+        padding: 10px 12px;
+      }
+      
+      #summaryInfo {
+        font-size: 0.8em !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="location-summary-row" style="
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 10px;
+        margin-left: 20px;
+        margin-right: 20px;
+      ">
+    <div class="location-filters" id="locationFilters"></div>
+    <div style="display: flex; align-items: center; gap: 15px; margin-left: auto;">
+      <div class="search-container">
+        <input type="text" id="searchInput" class="search-input" placeholder="Search..."
+          oninput="handleSearch(this)" autocomplete="off" />
+
+        <i class="fas fa-times clear-search" onclick="clearSearch(this)"></i>
+        <i class="fas fa-search search-icon" onclick="performSearch()"></i>
+      </div>
+      <div class="toggle-container">
+        <button id="listViewBtn" class="toggle-btn" title="List View" onclick="setViewMode('list')">
+          <i class="fas fa-bars"></i>
+        </button>
+        <button id="cardViewBtn" class="toggle-btn" title="Card View" onclick="setViewMode('card')">
+          <i class="fas fa-th"></i>
+        </button>
+        <button id="mapViewBtn" class="toggle-btn" title="Map View" onclick="setViewMode('map')">
+          <i class="fas fa-map-marker-alt"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+  <div class="table-container" id="tableContainer">
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 5%; text-align: center;"></th>
+          <th style="width: 8%; text-align: center;">Job ID</th>
+          <th style="width: 10%; text-align: center;" onclick="groupByColumn('type')" style="cursor: pointer">
+            Type <i class="fas fa-sort"></i>
+          </th>
+          <th style="width: 12%; text-align: left;" onclick="groupByColumn('customer_name')" style="cursor: pointer">
+            Customer Name <i class="fas fa-sort"></i>
+          </th>
+          <th style="width: 8%; text-align: center;" onclick="groupByColumn('city')" style="cursor: pointer">
+            City <i class="fas fa-sort"></i>
+          </th>
+          <th style="width: 6%; text-align: center;" onclick="groupByColumn('state')" style="cursor: pointer">
+            State <i class="fas fa-sort"></i>
+          </th>
+          <th style="width: 9%; text-align: center;" onclick="groupByColumn('quoted_date')" style="cursor: pointer">
+            Quoted Date <i class="fas fa-sort"></i>
+          </th>
+          <th style="width: 9%; text-align: center;" onclick="groupByColumn('sold_date')" style="cursor: pointer">
+            Sold Date <i class="fas fa-sort"></i>
+          </th>
+          <th style="width: 10%; text-align: center;" onclick="groupByColumn('sales_rep')" style="cursor: pointer">
+            Sales Rep <i class="fas fa-sort"></i>
+          </th>
+          <th style="width: 15%; text-align: right; cursor: pointer" onclick="groupByColumn('total_value')">
+            Total Value <i class="fas fa-sort"></i>
+          </th>
+          <th class="note-col" style="width: 16%; text-align: left;">Note</th>
+          <th class="action-col" style="width: 4%; text-align: center;"></th>
+        </tr>
+      </thead>
+      <tbody id="resultsContainer"></tbody>
+
+    </table>
+  </div>
+
+  <div id="cardGridContainer" style="display: none"></div>
+  <div id="mapContainer" style="display: none; height: calc(100vh - 120px); width: 100%; margin-top: 20px;"></div>
+  <div id="editNoteModal" class="modal" style="
+        display: none;
+        position: fixed;
+        z-index: 2000;
+        left: 0;
+        top: 0;
+        width: 100vw;
+        height: 100vh;
+        background: rgba(0, 0, 0, 0.2);
+        align-items: center;
+        justify-content: center;
+      ">
+    <div style="
+          background: #fff;
+          border-radius: 8px;
+          box-shadow: 0 2px 8px #0002;
+          padding: 0;
+          min-width: 400px;
+          max-width: 90vw;
+          position: relative;
+          overflow: hidden;
+        ">
+      <div style="
+            background: #2563eb;
+            color: #fff;
+            padding: 16px 20px;
+            font-weight: bold;
+            font-size: 1.1em;
+            position: relative;
+          ">
+        Edit Comment
+        <span id="modalJobId" style="
+              position: absolute;
+              top: 16px;
+              right: 20px;
+              font-size: 0.9em;
+              font-weight: normal;
+            "></span>
+      </div>
+      <div style="padding: 20px">
+        <div style="margin-bottom: 16px">
+          <label style="
+                display: block;
+                margin-bottom: 6px;
+                font-weight: 500;
+                color: #374151;
+              ">Comment Type:</label>
+          <input type="text" id="editCommentType" value="Production" style="
+                width: 100%;
+                padding: 8px 12px;
+                border: 1px solid #d1d5db;
+                border-radius: 4px;
+                font-size: 0.95rem;
+                box-sizing: border-box;
+              " />
+        </div>
+        <div style="margin-bottom: 20px">
+          <label style="
+                display: block;
+                margin-bottom: 6px;
+                font-weight: 500;
+                color: #374151;
+              ">Note:</label>
+          <textarea id="editNoteTextarea" placeholder="Note..." style="
+                width: 100%;
+                min-height: 80px;
+                border-radius: 4px;
+                border: 1px solid #d1d5db;
+                padding: 8px 12px;
+                font-size: 0.95rem;
+                resize: vertical;
+                box-sizing: border-box;
+              "></textarea>
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 12px">
+          <button onclick="closeEditNoteModal()" style="
+                padding: 8px 16px;
+                border-radius: 4px;
+                border: 1px solid #d1d5db;
+                background: #f3f4f6;
+                color: #374151;
+                font-size: 0.95rem;
+                cursor: pointer;
+              ">
+            Cancel
+          </button>
+          <button onclick="saveEditNote()" style="
+                padding: 8px 16px;
+                border-radius: 4px;
+                border: 1px solid #2563eb;
+                background: #2563eb;
+                color: #fff;
+                font-size: 0.95rem;
+                cursor: pointer;
+              ">
+            Save
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Real data from JSON response
+    const responseData = {"response":{"dataInfo":{"database":"KLroofing","layout":"api_Estimates","table":"EST_Estimate","totalRecordCount":48761,"foundCount":6,"returnedCount":6},"data":[{"fieldData":{"c_FullName_LU":"Nancy  Purvis","a_KP_txt":2257290,"Date_StartPlanned":"","AllElements_TotalWasteSquares":10.34,"job_city":"Columbia","c_lapse_currentDate_StartPlanned":"No Date","job_state":"CT","Type_Install":"Roof Replacement","Date_Contracted":"","prodCheckList_Call_1":"","prodCheckList_Call_2":"","prodCheckList_orderMaterialsDATE":"","Staff_PM_LU":"","Permit_IPI":"","Notes_Production":"","GrandTotal_Indexed":8552.69,"salesName_LU":"Ryan OConnell","c_paymentsRemainingAmt_Indexed":8552.69,"isInsuranceJob":"","roofvend_LU":"","Notes_Sold":"Ryan- need signed contract","Note_Estimate":"","Note_Due":"","Date_Quoted":"09/19/2025","Date_Sold":"09/19/2025","Date_Closed":"","a_kf_Contacts":177904,"EST_EstCon_COBR::branch_name_short":"Connecticut","sumPaymentsMade":"","EST_Crew1::aa_FK_EMP":"","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"","c_FullAddress_Cat":"21 Cherry Valley Rd, Columbia, CT 06237","Type":"Sold","Method_FinalPayment":"Service Finance","Method_FirstPayment":"Service Finance","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":1,"Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"","Permit_Date_Expiration":"","Permit_Date_Finalized":"","Permit_Date_Received":"","EST_Crew1::Team Name":"","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"","Est_EstSta::accountName":"Ryan OConnell","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(860) 428-1118","EST_EstCon::c_listDisplay":"Nancy  Purvis","isService":"","a_KP":257290,"Permit_description":""},"portalData":{},"recordId":"69102","modId":"136"},{"fieldData":{"c_FullName_LU":"Brett Hayes","a_KP_txt":2257112,"Date_StartPlanned":"","AllElements_TotalWasteSquares":0,"job_city":"Ledyard","c_lapse_currentDate_StartPlanned":"No Date","job_state":"CT","Type_Install":"Gutter Replacement","Date_Contracted":"","prodCheckList_Call_1":"","prodCheckList_Call_2":"","prodCheckList_orderMaterialsDATE":"","Staff_PM_LU":"","Permit_IPI":"","Notes_Production":"","GrandTotal_Indexed":8540.61,"salesName_LU":"Ryan OConnell","c_paymentsRemainingAmt_Indexed":5903.43,"isInsuranceJob":"","roofvend_LU":"","Notes_Sold":"Ryan- why are we replacing all fascia? Is there rot? Why pvc? Existing is aluminum wrapped, I’m assuming raw pine behind it.","Note_Estimate":"","Note_Due":"","Date_Quoted":"09/12/2025","Date_Sold":"09/12/2025","Date_Closed":"","a_kf_Contacts":177666,"EST_EstCon_COBR::branch_name_short":"Connecticut","sumPaymentsMade":2637.18,"EST_Crew1::aa_FK_EMP":"","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"","c_FullAddress_Cat":"1872r Center Groton Rd, Ledyard, CT 06339","Type":"Sold","Method_FinalPayment":"Service Finance","Method_FirstPayment":"Check","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":1,"Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"","Permit_Date_Expiration":"","Permit_Date_Finalized":"","Permit_Date_Received":"","EST_Crew1::Team Name":"","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"","Est_EstSta::accountName":"Ryan OConnell","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(860) 460-8396","EST_EstCon::c_listDisplay":"Brett Hayes","isService":"","a_KP":257112,"Permit_description":""},"portalData":{},"recordId":"68924","modId":"423"},{"fieldData":{"c_FullName_LU":"Katherine Salk","a_KP_txt":2256788,"Date_StartPlanned":"","AllElements_TotalWasteSquares":5.67,"job_city":"Hebron","c_lapse_currentDate_StartPlanned":"No Date","job_state":"CT","Type_Install":"Insulation","Date_Contracted":"","prodCheckList_Call_1":"","prodCheckList_Call_2":"","prodCheckList_orderMaterialsDATE":"","Staff_PM_LU":"","Permit_IPI":"","Notes_Production":"","GrandTotal_Indexed":5587.77,"salesName_LU":"Ryan Wongli","c_paymentsRemainingAmt_Indexed":3911.44,"isInsuranceJob":"","roofvend_LU":"","Notes_Sold":"","Note_Estimate":"","Note_Due":"","Date_Quoted":"09/03/2025","Date_Sold":"09/04/2025","Date_Closed":"","a_kf_Contacts":177410,"EST_EstCon_COBR::branch_name_short":"Connecticut","sumPaymentsMade":1676.33,"EST_Crew1::aa_FK_EMP":"","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"","c_FullAddress_Cat":"107 Jan Dr, Hebron, CT 06248","Type":"Sold","Method_FinalPayment":"Check","Method_FirstPayment":"Check","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":1,"Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"","Permit_Date_Expiration":"","Permit_Date_Finalized":"","Permit_Date_Received":"","EST_Crew1::Team Name":"","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"","Est_EstSta::accountName":"Ryan Wongli","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(860) 643-0380","EST_EstCon::c_listDisplay":"Katherine Salk","isService":"","a_KP":256788,"Permit_description":""},"portalData":{},"recordId":"68600","modId":"736"},{"fieldData":{"c_FullName_LU":"Brian Harrington","a_KP_txt":3256781,"Date_StartPlanned":"","AllElements_TotalWasteSquares":0,"job_city":"Charlestown","c_lapse_currentDate_StartPlanned":"No Date","job_state":"RI","Type_Install":"Windows","Date_Contracted":"","prodCheckList_Call_1":"","prodCheckList_Call_2":"","prodCheckList_orderMaterialsDATE":"","Staff_PM_LU":"","Permit_IPI":"","Notes_Production":"","GrandTotal_Indexed":21339.36,"salesName_LU":"Ryan OConnell","c_paymentsRemainingAmt_Indexed":946.09,"isInsuranceJob":"","roofvend_LU":"","Notes_Sold":"John- we need a sketch or site note info so we know which windows we are doing with this new contract.","Note_Estimate":"","Note_Due":"","Date_Quoted":"09/03/2025","Date_Sold":"08/04/2025","Date_Closed":"","a_kf_Contacts":175466,"EST_EstCon_COBR::branch_name_short":"Connecticut","sumPaymentsMade":20393.27,"EST_Crew1::aa_FK_EMP":"","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"","c_FullAddress_Cat":"49 Ft Ninigret Rd, Charlestown, RI 02813","Type":"Sold","Method_FinalPayment":"","Method_FirstPayment":"Check","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":1,"Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"","Permit_Date_Expiration":"","Permit_Date_Finalized":"","Permit_Date_Received":"","EST_Crew1::Team Name":"","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"","Est_EstSta::accountName":"Ryan OConnell","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(914) 907-5100","EST_EstCon::c_listDisplay":"Brian Harrington","isService":"","a_KP":256781,"Permit_description":""},"portalData":{},"recordId":"68593","modId":"758"},{"fieldData":{"c_FullName_LU":"Dennis Delaney","a_KP_txt":4256458,"Date_StartPlanned":"","AllElements_TotalWasteSquares":15.82,"job_city":"Kingston","c_lapse_currentDate_StartPlanned":"No Date","job_state":"NY","Type_Install":"Roof Replacement","Date_Contracted":"","prodCheckList_Call_1":"","prodCheckList_Call_2":"","prodCheckList_orderMaterialsDATE":"","Staff_PM_LU":"","Permit_IPI":"","Notes_Production":"","GrandTotal_Indexed":23916.13,"salesName_LU":"Christopher Dee","c_paymentsRemainingAmt_Indexed":16741.29,"isInsuranceJob":"","roofvend_LU":"","Notes_Sold":"Chris Dee re-working solution with homeowner","Note_Estimate":"","Note_Due":"","Date_Quoted":"08/22/2025","Date_Sold":"08/22/2025","Date_Closed":"","a_kf_Contacts":176552,"EST_EstCon_COBR::branch_name_short":"Hudson Valley","sumPaymentsMade":7174.84,"EST_Crew1::aa_FK_EMP":"","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"","c_FullAddress_Cat":"321 Hasbrouck Ave, Kingston, NY 12401","Type":"Sold","Method_FinalPayment":"Check","Method_FirstPayment":"Check","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":1,"Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"","Permit_Date_Expiration":"","Permit_Date_Finalized":"","Permit_Date_Received":"","EST_Crew1::Team Name":"","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"","Est_EstSta::accountName":"Christopher Dee","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(845) 334-8438","EST_EstCon::c_listDisplay":"Dennis Delaney","isService":"","a_KP":256458,"Permit_description":""},"portalData":{},"recordId":"68270","modId":"1229"},{"fieldData":{"c_FullName_LU":"Vanessa & Mike Moyen","a_KP_txt":4254925,"Date_StartPlanned":"","AllElements_TotalWasteSquares":0,"job_city":"Tarrytown","c_lapse_currentDate_StartPlanned":"No Date","job_state":"NY","Type_Install":"Roof Replacement","Date_Contracted":"","prodCheckList_Call_1":"","prodCheckList_Call_2":"","prodCheckList_orderMaterialsDATE":"","Staff_PM_LU":"","Permit_IPI":"","Notes_Production":"","GrandTotal_Indexed":4288.16,"salesName_LU":"David Kenyon","c_paymentsRemainingAmt_Indexed":4288.16,"isInsuranceJob":"","roofvend_LU":"","Notes_Sold":"","Note_Estimate":"","Note_Due":"","Date_Quoted":"09/20/2025","Date_Sold":"09/21/2025","Date_Closed":"","a_kf_Contacts":175873,"EST_EstCon_COBR::branch_name_short":"Hudson Valley","sumPaymentsMade":"","EST_Crew1::aa_FK_EMP":"","EST_Crew2::aa_FK_EMP":"","EST_Crew3::aa_FK_EMP":"","EST_Staff_PM::aa_FK_EMP":"","c_FullAddress_Cat":"21 Powder Horn Way, Tarrytown, NY 10591","Type":"Sold","Method_FinalPayment":"Service Finance","Method_FirstPayment":"Service Finance","Date_Cancel_Request":"","isCanceled":"","Note_Canceled":"","Permit_Not":1,"Permit_Order":"","prodCheckList_Redflag":0,"Permit_Date_Applied":"","Permit_Date_Expiration":"","Permit_Date_Finalized":"","Permit_Date_Received":"","EST_Crew1::Team Name":"","EST_Crew2::Team Name":"","EST_Crew3::Team Name":"","EST_Staff_PM::Team Name":"","Est_EstSta::accountName":"David Kenyon","Est_EstSta_2::accountName":"","EST_EstCon::Phone1_c":"(408) 406-2759","EST_EstCon::c_listDisplay":"Vanessa & Mike Moyen","isService":"","a_KP":254925,"Permit_description":""},"portalData":{},"recordId":"66735","modId":"113"}]},"messages":[{"code":"0","message":"OK"}]} ;      // Convert response data to jobs format
+    const jobs = responseData.response.data.map((item) => {
+      const f = item.fieldData;
+      return {
+        job_id: f.a_KP_txt?.toString() || "",
+        type: f.Type_Install || "",
+        customer_name: f.c_FullName_LU || "",
+        city: f.job_city || "",
+        state: f.job_state || "",
+        quoted_date: f.Date_Quoted || "",
+        sold_date: f.Date_Sold || "",
+        contract_date: f.Date_Contracted || "",
+        started_date: f.Date_StartPlanned || "",
+        permit_called_status: f.prodCheckList_Call_1 ? "completed" : "empty",
+        schedule_called_status: f.prodCheckList_Call_2
+          ? "completed"
+          : "empty",
+        pm_called_status: f.prodCheckList_orderMaterialsDATE
+          ? "completed"
+          : "empty",
+        final_call_status: "empty", // Not in response data
+        job_flag_status: "empty", // Not in response data
+        total_value: f.GrandTotal_Indexed || 0,
+        payment_received: f.sumPaymentsMade || 0,
+        payment_remaining: f.c_paymentsRemainingAmt_Indexed || 0,
+        sq_footage: f.AllElements_TotalWasteSquares || 0,
+        sales_rep: f.salesName_LU || "",
+        pm: f.Staff_PM_LU || "",
+        crew: f.roofvend_LU || "",
+        note: f.Notes_Sold || "",
+        job_status: "backlogs",
+        region: f["EST_EstCon_COBR::branch_name_short"] || "None",
+        date_created: f.Date_Contracted || "",
+        last_modified_date: f.Date_Contracted || "",
+        category: f.Type_Install || "Other",
+        a_kf_Contacts: f.a_kf_Contacts || 0,
+        c_FullAddress_Cat: f.c_FullAddress_Cat || "",
+        latitude: f.latitude || f.lat || null,
+        longitude: f.longitude || f.lon || f.lng || null,
+      };
+    });
+    let searchTerm = "";
+    let selectedLocations = [];
+    let expandedGroups = {};
+    let editingNoteJobId = null;
+    let currentGroupBy = "category"; // Default grouping by category
+
+    const regions = ["NY", "CT", "RI", "MA", "None"];
+    const locationList = ["All", ...regions];
+    function getLocation(job) {
+      return job.state || "None";
+    }
+
+    function getProgressStatus(job) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      if (!job.started_date) return "No Schedule";
+
+      const startDate = new Date(job.started_date);
+      startDate.setHours(0, 0, 0, 0);
+
+      const diffTime = startDate.getTime() - today.getTime();
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+      if (diffDays === 0) return "Today";
+      if (diffDays === 1) return "Tomorrow";
+      if (diffDays < 0) return "Past";
+      if (diffDays <= 7 && diffDays > 1) return "This Week";
+      if (diffDays <= 14 && diffDays > 7) return "Next Week";
+      if (diffDays <= 30) return "This Month";
+
+      return "Future";
+    }
+    function filterData() {
+      return jobs.filter((job) => {
+        const loc = getLocation(job);
+        if (selectedLocations.length > 0 && !selectedLocations.includes(loc))
+          return false;
+
+
+
+        if (searchTerm) {
+          const text = [
+            job.job_id,
+            job.type,
+            job.customer_name,
+            job.city,
+            job.state,
+            job.sales_rep,
+            job.note,
+          ]
+            .join(" ")
+            .toLowerCase();
+          if (!text.includes(searchTerm.toLowerCase())) return false;
+        }
+        return true;
+      });
+    }
+    function renderLocationFilters() {
+      const container = document.getElementById("locationFilters");
+      container.innerHTML = "";
+      locationList.forEach((loc) => {
+        const btn = document.createElement("button");
+        let isActive = false;
+        if (loc === "All") {
+          isActive = selectedLocations.length === 0;
+        } else {
+          isActive = selectedLocations.includes(loc);
+        }
+        btn.className = "location-filter" + (isActive ? " active" : "");
+        btn.textContent = loc;
+        btn.onclick = () => {
+          if (loc === "All") {
+            selectedLocations = [];
+          } else {
+            if (selectedLocations.includes(loc)) {
+              selectedLocations = selectedLocations.filter((l) => l !== loc);
+            } else {
+              selectedLocations.push(loc);
+            }
+          }
+          renderAll();
+        };
+        container.appendChild(btn);
+      });
+    }
+    function renderSummaryInfo() {
+      const filtered = filterData();
+      const foundCount = filtered.length;
+      
+      // Calculate total values
+      const totalValue = filtered.reduce((sum, job) => sum + (job.total_value || 0), 0);
+      const totalPaid = filtered.reduce((sum, job) => sum + (job.payment_received || 0), 0);
+      const totalRemaining = filtered.reduce((sum, job) => sum + (job.payment_remaining || 0), 0);
+      
+      const dates = filtered
+        .map((j) => j.quoted_date)
+        .filter(Boolean)
+        .map((d) => new Date(d));
+      let dateRange = "";
+      if (dates.length) {
+        const min = new Date(Math.min(...dates));
+        const max = new Date(Math.max(...dates));
+        const minStr = `${(min.getMonth() + 1)
+          .toString()
+          .padStart(2, "0")}/${min
+            .getDate()
+            .toString()
+            .padStart(2, "0")}/${min.getFullYear()}`;
+        const maxStr = `${(max.getMonth() + 1)
+          .toString()
+          .padStart(2, "0")}/${max
+            .getDate()
+            .toString()
+            .padStart(2, "0")}/${max.getFullYear()}`;
+        dateRange = `${minStr} - ${maxStr}`;
+      }
+
+      
+      // Create summary with financial information
+      const summaryHTML = `
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px;">
+          <div style="text-align: left;">
+            <strong>Found ${foundCount} Sold Jobs</strong>
+            ${dateRange ? `<br><small>Date Range: ${dateRange}</small>` : ''}
+          </div>
+          <div style="display: flex; gap: 30px; flex-wrap: wrap;">
+            <div style="text-align: center;">
+              <div style="font-weight: bold; color: #333;">Total Value</div>
+              <div style="color: #007bff; font-size: 1.1em;">${formatCurrency(totalValue)}</div>
+            </div>
+            <div style="text-align: center;">
+              <div style="font-weight: bold; color: #333;">Paid</div>
+              <div style="color: #28a745; font-size: 1.1em;">${formatCurrency(totalPaid)}</div>
+            </div>
+            <div style="text-align: center;">
+              <div style="font-weight: bold; color: #333;">Remaining</div>
+              <div style="color: #dc3545; font-size: 1.1em;">${formatCurrency(totalRemaining)}</div>
+            </div>
+          </div>
+        </div>
+      `;
+      
+      document.getElementById("summaryInfo").innerHTML = summaryHTML;
+    }
+    function formatCurrency(val) {
+      return val == null
+        ? ""
+        : "$" +
+        val.toLocaleString("en-US", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        });
+    }
+    function getStatusIcon(status) {
+      if (status === "completed")
+        return '<span class="status-icon completed" title="Completed">Done</span>';
+      if (status === "pending")
+        return '<span class="status-icon pending" title="Pending">Wait</span>';
+      return '<span class="status-icon empty" title="N/A">N/A</span>';
+    }
+
+    function getStatusTags(job) {
+      const tags = [];
+
+      // PERMIT - เมื่อ permit call เสร็จแล้ว
+      if (job.permit_called_status === "completed") {
+        tags.push('<span class="customer-tag tag-green">Permit Completed</span>');
+      }
+
+      // SCHEDULE - เมื่อ schedule call เสร็จแล้ว
+      if (job.schedule_called_status === "completed") {
+        tags.push('<span class="customer-tag tag-blue">Schedule Called</span>');
+      }
+
+      // PM - เมื่อ PM materials order เสร็จแล้ว
+      if (job.pm_called_status === "completed") {
+        tags.push('<span class="customer-tag tag-purple">Materials Ordered</span>');
+      }
+
+      // FINAL - เมื่อ final call เสร็จแล้ว
+      if (job.final_call_status === "completed") {
+        tags.push('<span class="customer-tag tag-orange">Final Called</span>');
+      }
+
+      // FLAG - เมื่อ job มี flag
+      if (job.job_flag_status === "flagged") {
+        tags.push('<span class="customer-tag tag-red">Flag</span>');
+      }
+
+      // MULTIPLE JOBS - เมื่อมีหลาย jobs ที่มี a_kf_Contacts เดียวกัน
+      if (job.a_kf_Contacts) {
+        const jobsWithSameContact = jobs.filter(j => j.a_kf_Contacts === job.a_kf_Contacts);
+        if (jobsWithSameContact.length > 1) {
+          tags.push('<span class="customer-tag tag-yellow">Multiple Jobs</span>');
+        }
+      }
+
+      return tags.join("");
+    }
+    function groupByColumn(column) {
+      currentGroupBy = column;
+      expandedGroups = {}; // Reset expanded groups
+      renderAll();
+    }
+
+    function groupByCategory(data) {
+      const groups = {};
+      data.forEach((job) => {
+        let groupKey = "";
+
+        switch (currentGroupBy) {
+          case "type":
+            groupKey = job.type || "Unknown Type";
+            break;
+          case "customer_name":
+            groupKey = job.customer_name || "Unknown Customer";
+            break;
+          case "city":
+            groupKey = job.city || "Unknown City";
+            break;
+          case "state":
+            groupKey = job.state || "Unknown State";
+            break;
+          case "sales_rep":
+            groupKey = job.sales_rep || "No Sales Rep";
+            break;
+          case "quoted_date":
+            const quotedDate = job.quoted_date
+              ? new Date(job.quoted_date)
+              : null;
+            groupKey = quotedDate
+              ? quotedDate.toLocaleDateString("en-US")
+              : "No Date";
+            break;
+          case "sold_date":
+            const soldDate = job.sold_date
+              ? new Date(job.sold_date)
+              : null;
+            groupKey = soldDate
+              ? soldDate.toLocaleDateString("en-US")
+              : "No Date";
+            break;
+          case "total_value":
+            groupKey = "Total Value";
+            break;
+          default:
+            groupKey = job.category || "Other";
+        }
+
+        if (!groups[groupKey]) groups[groupKey] = [];
+        groups[groupKey].push(job);
+      });
+      return groups;
+    }
+    function renderTable() {
+      const container = document.getElementById("resultsContainer");
+      container.innerHTML = "";
+      const filtered = filterData();
+      const groups = groupByCategory(filtered);
+
+      Object.keys(groups).forEach((groupKey) => {
+         const groupJobs = groups[groupKey];
+  const isExpanded = expandedGroups[groupKey] !== false;
+  let groupValue = 0;
+  groupJobs.forEach((j) => {
+    groupValue += j.total_value || 0;
+  });
+        const groupRow = document.createElement("tr");
+        groupRow.className = "group-header";
+        groupRow.onclick = () => {
+          expandedGroups[groupKey] = !isExpanded;
+          renderTable();
+        };
+
+        let groupLabel = groupKey;
+        if (
+          currentGroupBy === "quoted_date" ||
+          currentGroupBy === "sold_date"
+        ) {
+          groupLabel = `${currentGroupBy === "quoted_date" ? "Quoted" : "Sold"
+            } Date: ${groupKey}`;
+        }
+
+        groupRow.innerHTML = `
+            <td colspan="9"><span class="expand-arrow"><i class="fas fa-chevron-${isExpanded ? "down" : "right"
+          }"></i></span>   <b>${groupLabel} (${groupJobs.length})</b></td>
+            <td style="text-align: right;"><b>${formatCurrency(
+            groupValue
+          )}</b></td>
+            <td class='note-col'></td><td class='action-col'></td>
+          `;
+        container.appendChild(groupRow);
+  if (!isExpanded) return;
+  groupJobs.forEach((j) => {
+          const row = document.createElement("tr");
+          const fullNote = `${j.commentType ? `[${j.commentType}] ` : ""}${j.note || ""
+            }`;
+          const noteId = `note-${j.job_id}`;
+          const viewBtnId = `view-btn-${j.job_id}`;
+
+          row.innerHTML = `
+              <td style="text-align: center; vertical-align: middle;">
+                <i class="fas fa-info-circle detail-icon" 
+                   title="View Details" 
+                   onclick="showJobDetails('${j.job_id}')"
+                   style="color: #007bff; cursor: pointer; font-size: 1.1em; padding: 4px; border-radius: 4px; transition: background 0.2s;"
+                   onmouseover="this.style.background='#f3f4f6'"
+                   onmouseout="this.style.background='transparent'"></i>
+              </td>
+              <td style="text-align: center;">${j.job_id}</td>
+              <td style="text-align: center;">${j.type}</td>
+              <td style="text-align: left;">${j.customer_name}</td>
+              <td style="text-align: center;">${j.city}</td>
+              <td style="text-align: center;">${j.state}</td>
+              <td style="text-align: center;">${j.quoted_date
+              ? new Date(j.quoted_date).toLocaleDateString("en-US")
+              : ""
+            }</td>
+              <td style="text-align: center;">${j.sold_date
+              ? new Date(j.sold_date).toLocaleDateString("en-US")
+              : ""
+            }</td>
+              <td style="text-align: center;">${j.sales_rep || ""}</td>
+              <td style="text-align: right; vertical-align: center;">
+                ${(() => {
+              const total = j.total_value || 0;
+              const paid = j.payment_received || 0;
+              const remaining = j.payment_remaining || 0;
+
+              // Hide if all values are 0
+              if (total === 0 && paid === 0 && remaining === 0) {
+                return '';
+              }
+
+              // Show "Paid in Full" when paid equals total
+              if (paid === total && total > 0) {
+                return `<div style="margin-bottom: 2px;"><strong></strong> ${formatCurrency(total)}</div><div style="color: green;"><strong>Paid in Full</strong></div>`;
+              }
+
+              // Show "Not Paid" when paid is 0 and remaining equals total
+              if (paid === 0 && remaining === total && total > 0) {
+                return `<div style="margin-bottom: 2px;"><strong></strong> ${formatCurrency(total)}</div><div style="color: red;"><strong>Not Paid</strong></div>`;
+              }
+
+              // Show all three values in normal cases
+              return `
+                    <div style="margin-bottom: 2px;"> ${formatCurrency(total)}</div>
+                    <div style="margin-bottom: 2px; color: green;"> ${formatCurrency(paid)}</div>
+                    <div style="color: red;"> ${formatCurrency(remaining)}</div>
+                  `;
+            })()}
+              </td>
+              <td class="note-col">
+                <div class="note-cell">
+                  <span class="note-text" id="${noteId}" data-full-note="${fullNote.replace(
+              /"/g,
+              "&quot;"
+            )}">${fullNote}</span>
+                  <!-- view-more button removed: always show full note -->
+                </div>
+              </td>
+              <td class="action-col"><div class="action-icons"><i class="fas fa-edit action-icon" title="Edit" onclick="openEditNoteModal('${j.job_id
+            }', \`${(j.note || "").replace(/`/g, "\`")}\`, \`${(
+              j.commentType || ""
+            ).replace(/`/g, "\`")}\`)"></i></div></td>
+            `;
+
+          // Check if text is truncated and show view button
+          setTimeout(() => {
+            const noteElement = document.getElementById(noteId);
+            const viewBtn = document.getElementById(viewBtnId);
+            if (noteElement && viewBtn) {
+              if (noteElement.scrollWidth > noteElement.clientWidth) {
+                viewBtn.style.display = "inline-block";
+              }
+            }
+          }, 100);
+          container.appendChild(row);
+        });
+      });
+    }
+    function handleSearch(input) {
+      searchTerm = input.value;
+      renderAll();
+    }
+    function clearSearch(icon) {
+      var input = document.getElementById("searchInput");
+      input.value = "";
+      searchTerm = "";
+      renderAll();
+    }
+    function performSearch() {
+      var input = document.getElementById("searchInput");
+      searchTerm = input.value;
+      renderAll();
+    }
+
+
+    let viewMode = "list";
+    function setViewMode(mode) {
+      viewMode = mode;
+      renderAll();
+      document
+        .getElementById("listViewBtn")
+        .classList.toggle("active", mode === "list");
+      document
+        .getElementById("cardViewBtn")
+        .classList.toggle("active", mode === "card");
+      document
+        .getElementById("mapViewBtn")
+        .classList.toggle("active", mode === "map");
+      
+      // Show/hide top button based on view mode
+      const topButton = document.getElementById("goToTopBtn");
+      const satelliteToggle = document.getElementById("satelliteToggle");
+      
+      if (mode === "map") {
+        // Hide top button in map mode, show satellite toggle
+        if (topButton) topButton.style.display = "none";
+        if (satelliteToggle) satelliteToggle.style.display = "flex";
+      } else {
+        // Show top button in other modes, hide satellite toggle
+        if (topButton) topButton.style.display = "flex";
+        if (satelliteToggle) satelliteToggle.style.display = "none";
+        
+        // Reset satellite toggle state when leaving map mode
+        isSatelliteMode = false;
+        if (satelliteToggle) {
+          satelliteToggle.innerHTML = '<i class="fas fa-satellite"></i>';
+          satelliteToggle.style.background = '#f8f9fa';
+          satelliteToggle.style.color = '#555';
+          satelliteToggle.title = 'Toggle Satellite View';
+        }
+      }
+    }
+    function renderAll() {
+      renderLocationFilters();
+      renderSummaryInfo();
+      if (viewMode === "list") {
+        document.getElementById("tableContainer").style.display = "";
+        document.getElementById("cardGridContainer").style.display = "none";
+        document.getElementById("mapContainer").style.display = "none";
+        renderTable();
+      } else if (viewMode === "card") {
+        document.getElementById("tableContainer").style.display = "none";
+        document.getElementById("cardGridContainer").style.display = "grid";
+        document.getElementById("mapContainer").style.display = "none";
+        renderCardView();
+      } else if (viewMode === "map") {
+        document.getElementById("tableContainer").style.display = "none";
+        document.getElementById("cardGridContainer").style.display = "none";
+        document.getElementById("mapContainer").style.display = "block";
+        renderMapView();
+      }
+    }
+    let currentEditNoteId = null;
+          function openEditNoteModal(jobId, note, commentType) {
+        // Find the current job data
+        const currentJob = jobs.find(job => job.job_id == jobId);
+        if (!currentJob) return;
+        
+        // Call FileMaker script to open edit modal with JSON format
+        const scriptParams = JSON.stringify({
+          "action": "open",
+          "estimate": {
+            "id": currentJob.job_id,
+            "id_txt": currentJob.job_id.toString(),
+            "isservice": 0
+          },
+          "lead": {
+            "id": currentJob.a_kf_Contacts || ""
+          },
+          "note": {
+            "comment": currentJob.note || "",
+            "type": commentType || "Sold"
+          }
+        });
+        window.FileMaker.PerformScript("Estimate : Edit Note", scriptParams);
+      }
+    function closeEditNoteModal() {
+      document.getElementById("editNoteModal").style.display = "none";
+      currentEditNoteId = null;
+    }
+
+    function scrollToTop() {
+      // Scroll to top of the page
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      
+      // If in table view, scroll to top of table
+      if (viewMode === 'list') {
+        const tableContainer = document.getElementById('tableContainer');
+        if (tableContainer) {
+          tableContainer.scrollTop = 0;
+        }
+      }
+      
+      // If in card view, scroll to top of card container
+      if (viewMode === 'card') {
+        const cardContainer = document.getElementById('cardGridContainer');
+        if (cardContainer) {
+          cardContainer.scrollTop = 0;
+        }
+      }
+    }
+    function saveEditNote() {
+      const newNote = document.getElementById("editNoteTextarea").value;
+      const commentType = document.getElementById("editCommentType").value;
+
+      // Find the current job data
+      const currentJob = jobs.find(job => job.job_id == currentEditNoteId);
+      if (!currentJob) return;
+
+      // Call FileMaker script to save the note with JSON format
+      const scriptParams = JSON.stringify({
+        "action": "save",
+        "estimate": {
+          "id": currentJob.job_id,
+          "id_txt": currentJob.job_id.toString(),
+          "isservice": 0
+        },
+        "lead": {
+          "id": currentJob.a_kf_Contacts || ""
+        },
+        "note": {
+          "comment": newNote,
+          "type": commentType
+        }
+      });
+      window.FileMaker.PerformScript("Estimate : Edit Note", scriptParams);
+      closeEditNoteModal();
+    }
+
+    function toggleNoteView(noteId, btnId) {
+      const noteElement = document.getElementById(noteId);
+      const btnElement = document.getElementById(btnId);
+
+      if (noteElement.classList.contains("expanded")) {
+        noteElement.classList.remove("expanded");
+        btnElement.textContent = "View";
+      } else {
+        noteElement.classList.add("expanded");
+        btnElement.textContent = "Hide";
+      }
+    }
+
+    function showJobDetails(jobId) {
+      // Call FileMaker script to show job details
+      window.FileMaker.PerformScript("Estimate : Find Estimate Detail (EST_Estimate) New Window | Close Layout", jobId);
+    }
+
+    function renderCardView() {
+      let container = document.getElementById("cardGridContainer");
+      container.innerHTML = "";
+
+      // Responsive grid columns based on screen width
+      const screenWidth = window.innerWidth;
+      let gridColumns = "repeat(auto-fit, minmax(340px, 1fr))";
+      let gap = "20px";
+      let margin = "30px 20px 0 20px";
+
+      if (screenWidth <= 1024) {
+        // iPad and Tablet Mobile Mode
+        gridColumns = "1fr";
+        gap = "15px";
+        margin = "20px 10px 0 10px";
+      }
+
+      container.style.gridTemplateColumns = gridColumns;
+      container.style.gap = gap;
+      container.style.margin = margin;
+      container.style.overflow = "auto";
+      container.style.maxHeight = "calc(100vh - 200px)";
+      const filtered = filterData();
+      filtered.forEach((j) => {
+        const card = document.createElement("div");
+        card.className = "job-card";
+        card.style.background = "#fff";
+        card.style.border = "1px solid #e5e7eb";
+        card.style.borderRadius = "10px";
+        card.style.boxShadow = "0 1px 3px 0 rgba(0,0,0,0.07)";
+        card.style.padding = "20px 18px 16px 18px";
+        card.style.display = "flex";
+        card.style.flexDirection = "column";
+        card.style.gap = "10px";
+        card.innerHTML = `
+            <div style="display:flex;align-items:center;gap:10px;">
+              <i class='fas fa-briefcase' style='font-size:1.5em;color:#3b82f6;'></i>
+              <span style="font-weight:bold;font-size:1.1em;">Job #${j.job_id
+          }</span>
+              <span style="color:#888;font-size:0.95em;">${j.quoted_date
+            ? new Date(j.quoted_date).toLocaleDateString("en-US")
+            : ""
+          }</span>
+            </div>
+            <div style="font-size:1.05em;"><b>Customer:</b> ${j.customer_name || ""
+          }</div>
+            <div style="font-size:1.05em;"><b>Type:</b> ${j.type || ""}</div>
+            <div style="font-size:1.05em;"><b>City:</b> ${j.city || ""}, ${j.state || ""
+          }</div>
+            <div style="font-size:1.05em;"><b>Quoted Date:</b> ${j.quoted_date
+            ? new Date(j.quoted_date).toLocaleDateString("en-US")
+            : ""
+          }</div>
+            <div style="font-size:1.05em;"><b>Sold Date:</b> ${j.sold_date
+            ? new Date(j.sold_date).toLocaleDateString("en-US")
+            : ""
+          }</div>
+            <div style="font-size:1.05em;"><b>Sales Rep:</b> ${j.sales_rep || ""
+          }</div>
+            <div style="font-size:1.05em;"><b>Total Value:</b> ${formatCurrency(
+            j.total_value
+          )}</div>
+            <div style="font-size:1.05em;"><b>Payment:</b> ${formatCurrency(
+            j.payment_received
+          )} <span style='color:#888;font-size:0.95em;'>${formatCurrency(
+            j.payment_remaining
+          )}</span></div>
+            <div style="font-size:1.05em;"><b>SQ:</b> ${j.sq_footage || ""
+          }</div>
+            <div style="font-size:1.05em;display:flex;align-items:flex-start;gap:8px;">
+              <b>Note:</b> 
+              <div style="flex:1;display:flex;align-items:flex-start;gap:6px;">
+                <span class="note-text" id="card-note-${j.job_id
+          }" data-full-note="${(
+            (j.commentType ? `[${j.commentType}] ` : "") + (j.note || "")
+          ).replace(/"/g, "&quot;")}" style="margin-left:0;max-width:200px;">${j.commentType ? `[${j.commentType}] ` : ""
+          }${j.note || ""}</span>
+                <button class="view-more-btn" id="card-view-btn-${j.job_id
+          }" onclick="toggleNoteView('card-note-${j.job_id
+          }', 'card-view-btn-${j.job_id}')" style="display: none;">View</button>
+              </div>
+            </div>
+
+            <div class="card-btn-row" style="display:flex;gap:8px;margin-top:8px;">
+              <button class="btn btn-outline-dark" onclick="openEditNoteModal('${j.job_id
+          }', \`${(j.note || "").replace(/`/g, "\`")}\`, \`${(
+            j.commentType || ""
+          ).replace(
+            /`/g,
+            "\`"
+          )}\`)"><i class='fas fa-edit'></i> Edit Note</button>
+            </div>
+          `;
+        container.appendChild(card);
+
+        // Check if text is truncated and show view button for card view
+        setTimeout(() => {
+          const noteElement = document.getElementById(
+            `card-note-${j.job_id}`
+          );
+          const viewBtn = document.getElementById(
+            `card-view-btn-${j.job_id}`
+          );
+          if (noteElement && viewBtn) {
+            if (noteElement.scrollWidth > noteElement.clientWidth) {
+              viewBtn.style.display = "inline-block";
+            }
+          }
+        }, 100);
+      });
+    }
+
+    // Global satellite toggle state
+    let isSatelliteMode = false;
+    
+    // Global function to handle satellite toggle
+    function toggleSatelliteView() {
+      if (!window.currentMap) return;
+      
+      isSatelliteMode = !isSatelliteMode;
+      const satelliteToggle = document.getElementById("satelliteToggle");
+      
+      if (isSatelliteMode) {
+        window.currentMap.setStyle('mapbox://styles/mapbox/satellite-v9');
+        satelliteToggle.innerHTML = '<i class="fas fa-map"></i>';
+        satelliteToggle.style.background = '#007bff';
+        satelliteToggle.style.color = 'white';
+        satelliteToggle.title = 'Switch to Streets View';
+      } else {
+        window.currentMap.setStyle('mapbox://styles/mapbox/streets-v11');
+        satelliteToggle.innerHTML = '<i class="fas fa-satellite"></i>';
+        satelliteToggle.style.background = '#f8f9fa';
+        satelliteToggle.style.color = '#555';
+        satelliteToggle.title = 'Toggle Satellite View';
+      }
+    }
+    
+    document.addEventListener("DOMContentLoaded", function () {
+      // Create satellite toggle button globally
+      const satelliteToggle = document.createElement("div");
+      satelliteToggle.id = "satelliteToggle";
+      satelliteToggle.style.cssText = `
+        position: fixed;
+        bottom: 80px;
+        right: 20px;
+        z-index: 999;
+        background: #f8f9fa;
+        border: 1px solid #ccc;
+        border-radius: 50%;
+        padding: 10px;
+        cursor: pointer;
+        font-size: 14px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        width: 50px;
+        height: 50px;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s ease;
+        color: #555;
+      `;
+      satelliteToggle.innerHTML = '<i class="fas fa-satellite"></i>';
+      satelliteToggle.title = 'Toggle Satellite View';
+      
+      // Add event listeners
+      satelliteToggle.addEventListener('mouseover', () => {
+        if (!isSatelliteMode) {
+          satelliteToggle.style.background = '#e9ecef';
+        }
+      });
+      satelliteToggle.addEventListener('mouseout', () => {
+        if (!isSatelliteMode) {
+          satelliteToggle.style.background = '#f8f9fa';
+        }
+      });
+      satelliteToggle.addEventListener('click', toggleSatelliteView);
+      
+      document.body.appendChild(satelliteToggle);
+      
+      renderAll();
+      setViewMode("list");
+    });
+
+    
+
+    function getJobTags(job) {
+      const tags = [];
+      if (job.permit_called_status === "completed") tags.push("Permit Completed");
+      if (job.schedule_called_status === "completed") tags.push("Schedule Called");
+      if (job.pm_called_status === "completed") tags.push("Materials Ordered");
+      if (job.final_call_status === "completed") tags.push("Final Called");
+      if (job.job_flag_status === "flagged") tags.push("Flag");
+
+      // Check for multiple jobs with same contact
+      if (job.a_kf_Contacts) {
+        const jobsWithSameContact = jobs.filter(j => j.a_kf_Contacts === job.a_kf_Contacts);
+        if (jobsWithSameContact.length > 1) {
+          tags.push("Multiple Jobs");
+        }
+      }
+
+      return tags;
+    }
+
+    // Update the existing filterData function to include tag filtering
+    function filterData() {
+      return jobs.filter((job) => {
+        // Existing filters
+        const matchesSearch = !searchTerm ||
+          job.customer_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          job.job_id?.toString().includes(searchTerm) ||
+          job.type?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          job.city?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          job.state?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          job.sales_rep?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          job.note?.toLowerCase().includes(searchTerm.toLowerCase());
+
+        const matchesLocation = selectedLocations.length === 0 ||
+          selectedLocations.includes("All") ||
+          selectedLocations.includes(getLocation(job));
+
+        return matchesSearch && matchesLocation;
+      });
+    }
+
+
+
+    function renderMapView() {
+      const container = document.getElementById("mapContainer");
+      container.innerHTML = "";
+
+      // Create map container
+      const mapDiv = document.createElement("div");
+      mapDiv.id = "map";
+      mapDiv.style.width = "100%";
+      mapDiv.style.height = "100%";
+      container.appendChild(mapDiv);
+
+      // Get satellite toggle button
+      const satelliteToggle = document.getElementById("satelliteToggle");
+
+      // Initialize Mapbox
+      mapboxgl.accessToken = 'pk.eyJ1Ijoia2xhdXN3YXkyMDIxIiwiYSI6ImNsZndwZmliMjA4N2Izcm1vNnU5YTJwMW0ifQ.0qtpTg0hF6adEEWH7gbrWw';
+      
+      const map = new mapboxgl.Map({
+        container: 'map',
+        style: 'mapbox://styles/mapbox/streets-v11',
+        center: [-95.7129, 37.0902], // Default to US center
+        zoom: 4
+      });
+
+      // Store map reference globally for satellite toggle
+      window.currentMap = map;
+
+      const filtered = filterData();
+      const bounds = new mapboxgl.LngLatBounds();
+      let markersAdded = 0;
+      let totalJobsWithAddress = 0;
+
+      // Count jobs with addresses
+      filtered.forEach(job => {
+        if (job.c_FullAddress_Cat) {
+          totalJobsWithAddress++;
+        }
+      });
+
+      // Wait for map to load before adding markers
+      map.on('load', () => {
+        console.log('Map loaded, adding markers for', totalJobsWithAddress, 'jobs');
+        
+        // Add markers for each job
+        filtered.forEach((job) => {
+          // Check if we have direct coordinates first
+          if (job.latitude && job.longitude) {
+            console.log('Using direct coordinates for job', job.job_id, ':', job.latitude, job.longitude);
+            addMarkerToMap(job, [parseFloat(job.longitude), parseFloat(job.latitude)]);
+          } else if (job.c_FullAddress_Cat) {
+            console.log('Geocoding address for job', job.job_id, ':', job.c_FullAddress_Cat);
+            // Geocode the address
+            fetch(`https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(job.c_FullAddress_Cat)}.json?access_token=${mapboxgl.accessToken}`)
+              .then(response => response.json())
+              .then(data => {
+                if (data.features && data.features.length > 0) {
+                  const coordinates = data.features[0].center;
+                  console.log('Geocoded coordinates for job', job.job_id, ':', coordinates);
+                  addMarkerToMap(job, coordinates);
+                } else {
+                  console.log('No geocoding results for job', job.job_id, 'address:', job.c_FullAddress_Cat);
+                  markersAdded++;
+                  checkIfAllMarkersAdded();
+                }
+              })
+              .catch(error => {
+                console.error('Error geocoding address for job', job.job_id, ':', error);
+                markersAdded++;
+                checkIfAllMarkersAdded();
+              });
+          } else {
+            console.log('No coordinates or address for job', job.job_id);
+            markersAdded++;
+            checkIfAllMarkersAdded();
+          }
+        });
+      });
+
+      // Helper function to add marker to map
+      function addMarkerToMap(job, coordinates) {
+        // Create marker element
+        const markerEl = document.createElement('div');
+        markerEl.className = 'marker';
+        markerEl.style.width = '25px';
+        markerEl.style.height = '25px';
+        markerEl.style.borderRadius = '50%';
+        markerEl.style.backgroundColor = '#007bff';
+        markerEl.style.border = '2px solid white';
+        markerEl.style.cursor = 'pointer';
+        markerEl.style.boxShadow = '0 2px 4px rgba(0,0,0,0.3)';
+        
+        // Create popup content with more details
+        const popupContent = `
+          <div style="padding: 10px; max-width: 300px;">
+            <h4 style="margin: 0 0 8px 0; color: #333;">Job ID: ${job.job_id}</h4>
+            <p style="margin: 5px 0; color: #666;"><strong>Customer:</strong> ${job.customer_name || 'N/A'}</p>
+            <p style="margin: 5px 0; color: #666;"><strong>Type:</strong> ${job.type || 'N/A'}</p>
+            <p style="margin: 5px 0; color: #666;"><strong>City:</strong> ${job.city || 'N/A'}, ${job.state || 'N/A'}</p>
+            <p style="margin: 5px 0; color: #666;"><strong>Address:</strong> ${job.c_FullAddress_Cat || 'N/A'}</p>
+            <p style="margin: 5px 0; color: #666;"><strong>Quoted Date:</strong> ${job.quoted_date ? new Date(job.quoted_date).toLocaleDateString("en-US") : 'N/A'}</p>
+            <p style="margin: 5px 0; color: #666;"><strong>Sold Date:</strong> ${job.sold_date ? new Date(job.sold_date).toLocaleDateString("en-US") : 'N/A'}</p>
+            <p style="margin: 5px 0; color: #666;"><strong>Sales Rep:</strong> ${job.sales_rep || 'N/A'}</p>
+            <p style="margin: 5px 0; color: #666;"><strong>Total Value:</strong> ${formatCurrency(job.total_value || 0)}</p>
+            <button onclick="showJobDetails('${job.job_id}')" style="margin-top: 8px; padding: 6px 12px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer;">View Details</button>
+          </div>
+        `;
+        
+        // Create popup
+        const popup = new mapboxgl.Popup({ offset: 25 }).setHTML(popupContent);
+        
+        // Add marker to map
+        new mapboxgl.Marker(markerEl)
+          .setLngLat(coordinates)
+          .setPopup(popup)
+          .addTo(map);
+        
+        // Add to bounds
+        bounds.extend(coordinates);
+        markersAdded++;
+        checkIfAllMarkersAdded();
+      }
+
+      // Helper function to check if all markers are added and fit bounds
+      function checkIfAllMarkersAdded() {
+        if (markersAdded === totalJobsWithAddress) {
+          console.log('All markers processed, fitting bounds');
+          if (bounds.isEmpty()) {
+            console.log('No valid coordinates found, using default view');
+            map.setCenter([-95.7129, 37.0902]);
+            map.setZoom(4);
+          } else {
+            map.fitBounds(bounds, { padding: 50 });
+          }
+        }
+      }
+    }
+  </script>
+  
+  <!-- Top Button - Bottom Right -->
+  <button id="goToTopBtn" onclick="scrollToTop()" style="
+        position: fixed;
+        bottom: 80px;
+        right: 20px;
+        border: 1px solid #ccc;
+        background: #f8f9fa;
+        padding: 10px 12px;
+        cursor: pointer;
+        border-radius: 50%;
+        color: #555;
+        transition: all 0.2s ease;
+        z-index: 999;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        width: 50px;
+        height: 50px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2em;
+      " title="Go to First Record" onmouseover="this.style.background='#e9ecef'" onmouseout="this.style.background='#f8f9fa'">
+    <i class="fas fa-arrow-up"></i>
+  </button>
+  
+  <!-- Footer with summary information -->
+  <div id="footerSummary" style="
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background-color: #f9fafb;
+        border-top: 1px solid #e5e7eb;
+        padding: 15px 20px;
+        z-index: 1000;
+        box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.1);
+      ">
+    <div id="summaryInfo" style="font-size: 0.95em; color: #555;"></div>
+  </div>
+</body>
+
+</html>
